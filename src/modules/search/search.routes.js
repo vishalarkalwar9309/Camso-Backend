@@ -33,7 +33,10 @@ function optionalAuth(req, res, next) {
     const token = authHeader.slice(7);
     try {
       const decoded = jwt.verify(token, jwtConfig.accessSecret);
-      req.user = { id: decoded.sub, is_guest: Boolean(decoded.is_guest) };
+      req.user = {
+        id: decoded.sub,
+        is_business: ['DEALER', 'DISTRIBUTOR', 'OEM_PARTNER'].includes(decoded.role),
+      };
     } catch {
       // Ignored for optional auth — continues as anonymous guest
     }
@@ -42,7 +45,9 @@ function optionalAuth(req, res, next) {
 }
 
 // GET /api/v1/search/recent — must be declared BEFORE /:id or general routes to avoid route shadowing
+router.get(['/filters', '/guided-options'], controller.getFilters);
 router.use('/recent', authGuard);
+router.delete('/recent', controller.clearRecentSearches);
 router.get('/recent', validate(recentQuerySchema, 'query'), controller.getRecentSearches);
 
 // GET /api/v1/search/popular — aggregated top queries

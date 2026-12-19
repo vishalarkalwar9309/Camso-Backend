@@ -15,6 +15,43 @@
 const prisma = require('../../config/database');
 const { Prisma } = require('@prisma/client');
 
+// Keep the dropdown values and the matching predicates on the same data sources.
+const guidedKeys = new Map([
+  ['vehicle model', ['vehicle model', 'vehicle']],
+  ['equipment model', ['equipment model', 'equipment']],
+  ['application type', ['application type', 'application']],
+  ['industry segment', ['industry segment', 'industry']],
+]);
+const attributes = Prisma.sql`
+  SELECT lower(replace(trim(ps.spec_key), '_', ' ')) AS key, trim(ps.spec_value) AS val
+  FROM product_specifications ps WHERE ps.product_id = p.id
+  UNION ALL SELECT 'equipment model', trim(unnest(p.compatible_equipment))
+  UNION ALL SELECT 'application type', trim(unnest(p.applications))
+`;
+
+async function getFilters() {
+  const [rows, categories] = await Promise.all([
+    prisma.$queryRaw`
+      SELECT DISTINCT a.key, a.val
+      FROM products p JOIN categories c ON c.id = p.category_id
+      CROSS JOIN LATERAL (${attributes}) a
+      WHERE p.is_active AND c.is_active AND a.val <> ''
+        AND a.key IN (${Prisma.join([...guidedKeys.values()].flat())})
+    `,
+    prisma.category.findMany({
+      where: { is_active: true, products: { some: { is_active: true } } },
+      select: { id: true, name: true, slug: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    }),
+  ]);
+  const options = { categories };
+  for (const [key, aliases] of guidedKeys) {
+    const values = rows.filter(row => aliases.includes(row.key)).map(row => row.val);
+    options[key.replace(' ', '_') + 's'] = [...new Set(values)].sort();
+  }
+  return options;
+}
+
 /**
  * Execute 6-tier ranked product search in PostgreSQL.
  *
@@ -38,17 +75,28 @@ async function searchRankedProducts({
   const offset = (page - 1) * pageSize;
 
   // Build SQL conditions safely using Prisma.sql fragments
-  const conditions = [Prisma.sql`p.is_active = true`];
+  const conditions = [Prisma.sql`p.is_active = true AND c.is_active = true`];
 
   if (categoryId) {
     conditions.push(
-      Prisma.sql`(c.id = ${categoryId} OR c.slug = ${categoryId.toLowerCase()})`
+      Prisma.sql`(c.id = ${categoryId} OR c.slug = ${categoryId.toLowerCase()} OR LOWER(c.name) = ${categoryId.toLowerCase()})`
     );
   }
 
   if (Array.isArray(specFilters) && specFilters.length > 0) {
     for (const sf of specFilters) {
       const specKey = sf.key.toLowerCase();
+      if (guidedKeys.has(specKey)) {
+        const value = sf.value.toLowerCase();
+        const match = sf.exact
+          ? Prisma.sql`lower(a.val) = ${value}`
+          : Prisma.sql`strpos(lower(a.val), ${value}) > 0`;
+        conditions.push(Prisma.sql`EXISTS (
+          SELECT 1 FROM (${attributes}) a
+          WHERE a.key IN (${Prisma.join(guidedKeys.get(specKey))}) AND ${match}
+        )`);
+        continue;
+      }
       const specVal = `%${sf.value.toLowerCase()}%`;
       conditions.push(
         Prisma.sql`EXISTS (
@@ -188,10 +236,15 @@ async function searchRankedProducts({
  * }} params
  * @returns {Promise<import('@prisma/client').SearchLog>}
  */
-async function logSearch({ userId = null, deviceId = null, queryText, filters = null, resultsCount = 0 }) {
+async function logSearch({
+  countryCode = 'GLOBAL', isBusiness = false, userId = null, deviceId = null,
+  queryText, filters = null, resultsCount = 0,
+}) {
   return prisma.searchLog.create({
     data: {
-      user_id:       userId || null,
+      user_id:       isBusiness ? null : userId || null,
+      business_user_id: isBusiness ? userId : null,
+      country_code: countryCode,
       device_id:     deviceId || null,
       query_text:    queryText,
       filters:       filters || undefined,
@@ -208,15 +261,17 @@ async function logSearch({ userId = null, deviceId = null, queryText, filters = 
  * @param {string} queryText
  * @returns {Promise<void>}
  */
-async function incrementPopularSearch(queryText) {
+async function incrementPopularSearch(queryText, countryCode = 'GLOBAL') {
   const normalized = queryText.trim().toLowerCase();
   if (!normalized) return;
 
+  // One atomic upsert keeps legacy global and regional counts in sync.
+  const countries = countryCode === 'GLOBAL' ? ['GLOBAL'] : ['GLOBAL', countryCode];
   await prisma.$executeRaw(
     Prisma.sql`
-      INSERT INTO popular_searches (query_text, hit_count, last_updated)
-      VALUES (${normalized}, 1, NOW())
-      ON CONFLICT (query_text)
+      INSERT INTO popular_searches (query_text, country_code, hit_count, last_updated)
+      VALUES ${Prisma.join(countries.map(code => Prisma.sql`(${normalized}, ${code}, 1, NOW())`))}
+      ON CONFLICT (query_text, country_code)
       DO UPDATE SET hit_count = popular_searches.hit_count + 1, last_updated = NOW();
     `
   );
@@ -231,7 +286,7 @@ async function incrementPopularSearch(queryText) {
  * @param {number} [limit=10]
  * @returns {Promise<Array<{ query_text: string, last_searched_at: Date, results_count: number }>>}
  */
-async function findRecentSearches(userId, limit = 10) {
+async function findRecentSearches(userId, limit = 10, isBusiness = false) {
   return prisma.$queryRaw(
     Prisma.sql`
       SELECT 
@@ -239,7 +294,7 @@ async function findRecentSearches(userId, limit = 10) {
         MAX(created_at) as last_searched_at, 
         MAX(results_count)::int as results_count
       FROM search_logs
-      WHERE user_id = ${userId}
+      WHERE ${isBusiness ? Prisma.sql`business_user_id` : Prisma.sql`user_id`} = ${userId}
       GROUP BY query_text
       ORDER BY last_searched_at DESC
       LIMIT ${limit}
@@ -253,17 +308,31 @@ async function findRecentSearches(userId, limit = 10) {
  * @param {number} [limit=10]
  * @returns {Promise<Array<{ query_text: string, hit_count: number, last_updated: Date }>>}
  */
-async function findPopularSearches(limit = 10) {
+async function findPopularSearches(limit = 10, countryCode = 'GLOBAL') {
   return prisma.popularSearch.findMany({
+    where: { country_code: countryCode },
+    select: { query_text: true, hit_count: true, last_updated: true },
     orderBy: [
       { hit_count: 'desc' },
       { last_updated: 'desc' },
+      { query_text: 'asc' },
     ],
     take: limit,
   });
 }
 
+// Unlink the personal history while preserving anonymous catalogue metrics.
+async function clearRecentSearches(userId, isBusiness) {
+  const { count } = await prisma.searchLog.updateMany({
+    where: isBusiness ? { business_user_id: userId } : { user_id: userId },
+    data: { user_id: null, business_user_id: null, device_id: null },
+  });
+  return { cleared: count };
+}
+
 module.exports = {
+  getFilters,
+  clearRecentSearches,
   searchRankedProducts,
   logSearch,
   incrementPopularSearch,

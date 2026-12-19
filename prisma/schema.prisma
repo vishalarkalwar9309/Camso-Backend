@@ -316,6 +316,9 @@ model AppContent {
 // ---------
 // Tracks user/guest search history for analytics and recent search queries.
 model SearchLog {
+  country_code     String @default("GLOBAL") @db.VarChar(10)
+  business_user_id String?
+  business_user    BusinessUser? @relation(fields: [business_user_id], references: [id], onDelete: SetNull)
   id            String   @id @default(cuid())
   user_id       String?
   device_id     String?
@@ -330,6 +333,7 @@ model SearchLog {
   @@index([user_id, created_at])
   @@index([device_id, created_at])
   @@index([query_text])
+  @@index([business_user_id, created_at])
   @@map("search_logs")
 }
 
@@ -338,11 +342,13 @@ model SearchLog {
 // Aggregated top search terms by query hit frequency.
 // Updated atomically and concurrency-safely via PostgreSQL ON CONFLICT.
 model PopularSearch {
-  query_text   String   @id
+  query_text   String
+  country_code String   @default("GLOBAL") @db.VarChar(10)
   hit_count    Int      @default(1)
   last_updated DateTime @default(now())
 
-  @@index([hit_count(sort: Desc)])
+  @@id([query_text, country_code])
+  @@index([country_code, hit_count(sort: Desc)])
   @@map("popular_searches")
 }
 
@@ -511,6 +517,7 @@ model BusinessOrganization {
 }
 
 model BusinessUser {
+  search_logs        SearchLog[]
   id                 String             @id @default(cuid())
   organization_id    String
   email              String             @unique

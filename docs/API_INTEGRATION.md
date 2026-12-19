@@ -148,17 +148,18 @@ This document specifies the REST API contract and client integration architectur
 - **Response** (`200 OK`): Full product entity with all specifications, category hierarchy, and media assets.
 
 ### 3.3 6-Tier Ranked Search
-- **Endpoint**: `GET /api/v1/search?q=<query>&limit=20`
+- **Endpoint**: `GET /api/v1/search?q=<query>&pageSize=20`
 - **Search Priority Tiers**:
   1. Exact PID match (e.g. `CAMSO-400`)
   2. Exact Product Name match
   3. Prefix Name match
   4. Category Name match
   5. Specification match (e.g. `17.5-25`, `L-3`)
-  6. Description / applications / features match
+  6. Product name or description substring
 - **Popular & Recent Queries**:
-  * `GET /api/v1/search/popular`: Top searched keywords.
-  * `GET /api/v1/search/recent`: User or guest recent queries.
+  * `GET /api/v1/search/popular`: Global or regional top terms.
+  * `GET` and `DELETE /api/v1/search/recent`: Authenticated history.
+  * See [search contracts](API_CONTRACTS.md) for filters, country handling and Flutter aliases.
 
 ---
 

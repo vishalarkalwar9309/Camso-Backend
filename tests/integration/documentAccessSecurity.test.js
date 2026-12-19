@@ -437,7 +437,12 @@ describe('Document Access Security & Deployment Readiness Test Suite', () => {
 
       expect(res.status).toBe(200);
       const docs = res.body.data;
-      expect(docs.length).toBeGreaterThanOrEqual(11);
+      // Verify the seeded documents independent of other catalogue data.
+      const ids = docs.map(doc => doc.id);
+      for (const fixture of TEST_DOCS) {
+        if (fixture.is_published) expect(ids).toContain(fixture.id);
+        else expect(ids).not.toContain(fixture.id);
+      }
 
       const sksDoc = docs.find(d => d.id === SKS_S1_DOC_ID);
       expect(sksDoc).toBeDefined();

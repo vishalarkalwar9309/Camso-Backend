@@ -33,6 +33,7 @@ async function getCatalogueSummary() {
 async function getTopSearches(limit = 10) {
   const safeLimit = Math.min(50, Math.max(1, limit));
   return prisma.popularSearch.findMany({
+    where: { country_code: 'GLOBAL' },
     take: safeLimit,
     orderBy: { hit_count: 'desc' },
     select: {

@@ -73,6 +73,8 @@ describe('search.service', () => {
       });
 
       expect(repo.logSearch).toHaveBeenCalledWith({
+        countryCode: 'GLOBAL',
+        isBusiness: false,
         userId: USER_ID,
         deviceId: 'dev-1',
         queryText: 'SKS S1',
@@ -83,7 +85,7 @@ describe('search.service', () => {
         resultsCount: 1,
       });
 
-      expect(repo.incrementPopularSearch).toHaveBeenCalledWith('SKS S1');
+      expect(repo.incrementPopularSearch).toHaveBeenCalledWith('SKS S1', 'GLOBAL');
     });
 
     it('does not log query when q is empty', async () => {
@@ -104,7 +106,7 @@ describe('search.service', () => {
 
       const res = await service.getRecentSearches(USER_ID, 5);
       expect(res).toEqual(mockLogs);
-      expect(repo.findRecentSearches).toHaveBeenCalledWith(USER_ID, 5);
+      expect(repo.findRecentSearches).toHaveBeenCalledWith(USER_ID, 5, false);
     });
 
     it('throws unauthorized if userId is missing', async () => {
@@ -119,7 +121,7 @@ describe('search.service', () => {
 
       const res = await service.getPopularSearches(10);
       expect(res).toEqual(mockPopular);
-      expect(repo.findPopularSearches).toHaveBeenCalledWith(10);
+      expect(repo.findPopularSearches).toHaveBeenCalledWith(10, 'GLOBAL');
     });
   });
 });

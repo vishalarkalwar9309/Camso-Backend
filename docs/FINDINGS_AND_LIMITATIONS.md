@@ -1,0 +1,17 @@
+# Findings and limitations • 19 December 2026
+
+## Baseline evidence
+
+- Integrated Camso origin/main f19a413 has Vira's latest Flutter work. Its backend src, tests, prisma, dashboard, Dockerfile and Render trees match Camso-Backend feature/frontend-integration 1b46ae8 (47 test files, 7 SQL migrations). Flutter document fixes 6da0287 are on a sibling branch. Review separately with Vira.
+- Camso-Backend origin/feature/supabase-render-deployment bec7b6e has 59 baseline test files and 9 SQL migrations, stronger document checks, scoped business data, calculations and system health. The local 8cab32c checkout has overlapping DocumentsManager.jsx edits and untracked helper scripts. Preserve and review before integrating those edits.
+- Backend main 92f9b9a has 4 test files and no tracked SQL migrations. Integrated-backend 20d2527 has 46 and 7, vishal_02 e04bab6 has 37 and 5, day10-admin-crud ba7f55e has 12 and 1. Separate Flutter origin/main 06467f8 predates f19a413. Older backend folders have a single initial migration.
+- The workspace provided IMPLEMENTATION_PLAN.md and REMAINING_WORK.md dated December 19. No REMAINING_WORK(1).md was located. Reviewed CAMSO SOW_260821_105506.pdf and the scanned SOW Mobile App_260804_151115.pdf via OCR.
+
+## Open items
+
+- Existing Flutter and API processes remain on their original code. The P2 build was tested through Express and isolated PostgreSQL. Live Flutter and authenticated dashboard checks against this branch remain with P4.
+- CMS and search need approved product attributes. Empty facets are valid. No client content, formulas, training materials or recognition datasets were manufactured.
+- Non-production demo token handling in tokenService.js is unsuitable for production authorization. A self-selected employee persona must never grant restricted access. Confirm the trusted identity source with P4.
+- The baseline migration diff also reports an unrelated default on user_calculations.updated_at. Excluded from this migration. Review with P3.
+- The initial QA run exposed missing admin fixtures and a document test relying on unrelated seed rows. Fresh isolated seeds and explicit fixture assertions resolved those failures. Only the repository test fixtures were used for validation.
+- Production rollout, real media downloads, push delivery, device UAT and final OneDrive packaging remain outstanding. See [setup](SETUP_GUIDE.md) and [progress](P2_PROGRESS.md).

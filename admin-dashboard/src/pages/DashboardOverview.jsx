@@ -107,13 +107,14 @@ export default function DashboardOverview() {
   const totalFeedback = contentMetrics?.feedback_summary?.total_feedback || 0;
   const ratingBreakdown = contentMetrics?.feedback_summary?.rating_breakdown || { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 };
 
-  const totalSearches = (catalogueMetrics?.top_searches || []).reduce(
+  const topSearches = catalogueMetrics?.top_searches || [];
+  const totalSearches = catalogueMetrics?.summary?.total_searches_logged ?? topSearches.reduce(
     (acc, curr) => acc + (curr.hit_count || curr.count || 0),
     0
   );
 
   const bookmarkList = catalogueMetrics?.most_bookmarked_products || catalogueMetrics?.top_bookmarked_products || [];
-  const totalBookmarks = bookmarkList.reduce(
+  const totalBookmarks = catalogueMetrics?.summary?.total_bookmarks ?? bookmarkList.reduce(
     (acc, curr) => acc + (curr.bookmark_count || curr.count || 0),
     0
   );
@@ -136,7 +137,7 @@ export default function DashboardOverview() {
             )}
           </div>
           <p className="text-sm text-slate-500 font-normal mt-0.5">
-            Operational metrics computed from production database (periodic 30s polling)
+            Catalogue and content metrics refreshed every 30 seconds
           </p>
         </div>
 
@@ -223,6 +224,33 @@ export default function DashboardOverview() {
             Active User Bookmarks
           </div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {[
+          { title: 'Most Searched Queries', rows: topSearches.map(item => ({
+            label: item.query_text, count: item.hit_count, key: item.query_text,
+          })) },
+          { title: 'Most Bookmarked Products', rows: bookmarkList.map(item => ({
+            label: item.name || item.pid, count: item.bookmark_count ?? item.count, key: item.product_id || item.pid,
+          })) },
+        ].map(({ title, rows }) => (
+          <section key={title} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+            <h3 className="text-base font-bold text-slate-900 tracking-tight mb-4">{title}</h3>
+            {rows.length ? (
+              <ol className="divide-y divide-slate-100">
+                {rows.map(({ key, label, count }) => (
+                  <li key={key} className="flex justify-between gap-4 py-2 text-sm text-slate-700">
+                    <span className="break-all">{label}</span>
+                    <strong className="text-[#0055b8]">{count?.toLocaleString()}</strong>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-slate-500">{catalogueMetrics ? 'No activity yet.' : 'Metrics unavailable.'}</p>
+            )}
+          </section>
+        ))}
       </div>
 
       {/* Detailed Analytics Grid */}

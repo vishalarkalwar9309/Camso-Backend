@@ -29,6 +29,11 @@ function extractSpecFilters(query) {
     }
   });
 
+  for (const key of ['vehicle_model', 'equipment_model', 'application_type', 'industry_segment']) {
+    if (query[key]) {
+      specFilters.push({ key: key.replace('_', ' '), value: query[key], exact: true });
+    }
+  }
   return specFilters;
 }
 
@@ -52,6 +57,7 @@ function normalizeQuery(raw) {
  */
 async function search(queryParams, authContext = {}) {
   const { q, category, page = 1, pageSize = 20 } = queryParams;
+  const countryCode = queryParams.country || queryParams.region || 'GLOBAL';
   const normalizedQ = normalizeQuery(q);
   const specFilters = extractSpecFilters(queryParams);
 
@@ -70,27 +76,30 @@ async function search(queryParams, authContext = {}) {
       specFilters: specFilters.length > 0 ? specFilters : null,
     };
 
-    // Concurrency-safe background writes (non-blocking)
-    Promise.all([
+    // Finish recording before the caller can clear history on the next request.
+    const writes = await Promise.allSettled([
       repo.logSearch({
+        countryCode,
+        isBusiness: Boolean(authContext.isBusiness),
         userId: authContext.userId || null,
         deviceId: authContext.deviceId || null,
         queryText: normalizedQ,
         filters: filtersMeta,
         resultsCount: total,
       }),
-      repo.incrementPopularSearch(normalizedQ),
-    ]).catch((err) => {
-      // Log error internally without failing client response
-      console.error('[SEARCH LOGGING ERROR]', err.message);
-    });
+      repo.incrementPopularSearch(normalizedQ, countryCode),
+    ]);
+    if (writes.some(result => result.status === 'rejected')) {
+      console.error('[SEARCH] Could not persist all search metrics');
+    }
 
     try {
-      const { prisma } = require('../../config/database');
+      const prisma = require('../../config/database');
       if (process.env.NODE_ENV !== 'test' && prisma && prisma.userActivity && typeof prisma.userActivity.create === 'function') {
         prisma.userActivity.create({
           data: {
-            user_id: authContext.userId || null,
+            user_id: authContext.isBusiness ? null : authContext.userId || null,
+            business_user_id: authContext.isBusiness ? authContext.userId : null,
             device_id: authContext.deviceId || null,
             activity_type: 'SEARCH',
             entity_type: 'SEARCH_QUERY',
@@ -112,12 +121,12 @@ async function search(queryParams, authContext = {}) {
  * @param {number} [limit=10]
  * @returns {Promise<object[]>}
  */
-async function getRecentSearches(userId, limit = 10) {
+async function getRecentSearches(userId, limit = 10, isBusiness = false) {
   if (!userId) {
     throw ApiError.unauthorized('Authentication required to access recent searches.');
   }
 
-  return repo.findRecentSearches(userId, limit);
+  return repo.findRecentSearches(userId, limit, isBusiness);
 }
 
 /**
@@ -126,11 +135,18 @@ async function getRecentSearches(userId, limit = 10) {
  * @param {number} [limit=10]
  * @returns {Promise<object[]>}
  */
-async function getPopularSearches(limit = 10) {
-  return repo.findPopularSearches(limit);
+async function getPopularSearches(limit = 10, countryCode = 'GLOBAL') {
+  return repo.findPopularSearches(limit, countryCode);
+}
+
+async function clearRecentSearches(userId, isBusiness = false) {
+  if (!userId) throw ApiError.unauthorized('Authentication required to clear recent searches.');
+  return repo.clearRecentSearches(userId, isBusiness);
 }
 
 module.exports = {
+  getFilters: repo.getFilters,
+  clearRecentSearches,
   extractSpecFilters,
   normalizeQuery,
   search,
