@@ -62,6 +62,11 @@ afterAll(() => db.$disconnect());
 });
 
 describe('Image upload limits and errors', () => {
+  it('keeps literal letter-to-letter separators from labels and barcode payloads', () => {
+    const pid = 'SKS-S1-10-16.5';
+    expect(extract({ text: pid, codes: [] })[0]).toBe(pid);
+    expect(extract({ text: '', codes: [pid] })[0]).toBe(pid);
+  });
   it('rejects missing files, extra fields and multiple images', async () => {
     await api.post(route).send({}).expect(415);
     await api.post(route).field('file', 'not bytes').expect(400);

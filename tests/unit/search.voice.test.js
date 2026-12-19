@@ -2,7 +2,14 @@
 
 const normalize = require('../../src/modules/search/voice');
 
+const { products } = require('../../scripts/data/camso_catalogue_seed.json');
+
+test.each(products.map(product => product.pid))('preserves catalogue identifier %s', pid => {
+  expect(normalize(pid)).toBe(pid);
+});
+
 test.each([
+  ['four hundred by eighty-six by fifty-two', '400X86X52'],
   ['ten sixteen point five', '10-16.5'],
   ['tire size twelve dash sixteen dot five', '12-16.5'],
   ['10 – 16,5', '10-16.5'],

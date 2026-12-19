@@ -17,7 +17,8 @@ function normalizeQuery(raw) {
   if (!original || original.length > 100) return original;
   const source = original.toLowerCase().replace(/^(?:tyre size|tire size|track size|size|product (?:id|code)|pid) /, '')
     .replace(/[–—−]/g, '-').replace(/(\d),(\d)/g, '$1.$2')
-    .replace(/([a-z])-(?=[a-z])/g, '$1 ').replace(/([-./])/g, ' $1 ').trim();
+    .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b)/g, '$1 ')
+    .replace(/([-./])/g, ' $1 ').trim();
   const tokens = source.split(/\s+/);
   const parts = [];
   for (let i = 0; i < tokens.length; i++) {
