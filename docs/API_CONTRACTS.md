@@ -10,15 +10,19 @@ Base `/api/v1`. See [existing integration guide](API_INTEGRATION.md) for other m
 | GET /search/recent | Bearer required. Array of `{query_text,last_searched_at,results_count}`. Limit defaults to 10, maximum 50. |
 | DELETE /search/recent | Same authentication. No body. `{cleared: N}` counts unlinked log rows, including repeated terms. A repeat returns zero. |
 
-Use `GET /search?vehicle_model=...&equipment_model=...&application_type=...&industry_segment=...&category=...&country=FR`. URL-encode values and omit unused keys. Direct fields match exact values ignoring case, combined with AND. Category accepts id, slug or name. Existing `spec_*` filters accept substrings. `q` is optional (100 characters), page starts at 1, pageSize defaults to 20 (maximum 100). Filter-only requests do not create popular terms.
+Use `GET /search?vehicle_model=...&equipment_model=...&application_type=...&industry_segment=...&category=...&country=FR`. URL-encode values and omit unused keys. Direct fields match exact values ignoring case, combined with AND. Category accepts id, slug or name. Existing `spec_*` filters accept substrings. Search text and filters treat `%`, `_` and backslash literally. `q` is optional (100 characters), page starts at 1, pageSize defaults to 20 (maximum 100). Filter-only requests do not create popular terms.
 
 Send one of `country` or `region` on both text searches and popular reads. Two letters are uppercased. Omitted or GLOBAL uses worldwide totals. Regional reads return only that region, including an empty list when no data exists. The client owns the region label. Invalid parameters return 400. Missing or invalid history credentials return 401. A device header alone never grants history access.
 
-## Flutter work at f19a413
+## Flutter handoff checked at a6f8008
 
 In `frontend/lib/repositories/search_repository.dart`, forward the selected country on searches as well as popularity. Send single equipment and application selections to the server before pagination. Existing single vehicle and industry spec keys are accepted. Multi-select remains client-side. Clear the local cache on a successful empty history response. Use a real guest or account token for history. Test with two accounts sharing one device and compare global versus two country counts.
 
+Use the document download endpoint even when a bookmark has file metadata. Bookmarks omit storage URLs and hide withdrawn, employee and admin documents. Restricted document details omit storage URLs. Dealer, distributor and OEM download permissions depend on current membership and organization approval. On denial clear cached access.
+
 ## Employee access
+
+Replace the public `employee-portal` content read in `employee_portal_screen.dart` with the authenticated endpoint below. Never publish internal contacts through that public key.
 
 All examples use placeholders. Send a real Bearer token. A profile selection never grants approval.
 
@@ -106,7 +110,7 @@ Handle 400 invalid parameters, 401 missing or invalid token, 403 missing approva
 
 ### Training CMS API
 
-SUPER_ADMIN and CONTENT_ADMIN only. Under /admin/training/modules use GET and POST for the collection, GET, PUT, PATCH and DELETE for /:id. POST creates a draft. PUT replaces the nested lesson and question arrays with the current revision. Preserve existing child IDs for edits, omit IDs for additions, omit rows for archival. PATCH accepts is_published and revision. DELETE archives. POST /:id/lessons/:lessonId/video accepts multipart file. CMS-only responses include editable answer indices. Never expose admin data or credentials in the mobile app.
+SUPER_ADMIN and CONTENT_ADMIN only. Under /admin/training/modules use GET and POST for the collection, GET, PUT, PATCH and DELETE for /:id. POST creates a draft. PUT replaces the nested lesson and question arrays with the current revision. Preserve existing child IDs for edits, omit IDs for additions, omit rows for archival. PATCH accepts is_published and revision. DELETE archives. POST /:id/lessons/:lessonId/video accepts multipart file. Two-option questions must have exactly one correct choice. CMS-only responses include editable answer indices. Never expose admin data or credentials in the mobile app.
 
 ## Voice and image discovery • Avni
 
@@ -116,4 +120,4 @@ POST /api/v1/search/image is public. Use multipart/form-data with one file field
 
 - HTTP 200 returns data with status, extracted_terms, items and manual_search. MATCHED uses existing ranked product objects. NO_MATCH means terms were extracted without catalogue hits. NO_TEXT means no usable terms. Both return empty items and manual_search true.
 - Offer editable manual search using the extracted text. Do not label a candidate as confirmed fitment. There is no recognition confidence field.
-- 400 malformed multipart, 413 oversized file, 415 unsupported format, 422 invalid image or dimensions, 429 busy, 503 engine unavailable, 504 recognition deadline. Offer manual entry on failure. Vira's current repository reads items but needs P4 wiring for the terms and specific fallback states.
+- 400 malformed multipart, 413 oversized file, 415 unsupported format, 422 invalid image or dimensions, 429 busy, 503 engine unavailable, 504 recognition deadline. Offer manual entry on failure. Flutter at a6f8008 reads items but needs P4 wiring for the terms and specific fallback states.

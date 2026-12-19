@@ -118,6 +118,13 @@ const link = 'https://example.invalid/qa-preview';
       await download(id).set(headers).expect(404);
     }
     await db.businessOrganization.update({ where: { id: dealer.organization_id }, data: { approval_status: 'SUSPENDED' } });
+    const approve = token => api.patch('/api/v1/admin/organizations/' + dealer.organization_id + '/status')
+      .set(auth(token)).send({ approval_status: 'APPROVED' });
+    await approve('demo_mode_admin_token').expect(401);
+    const stale = await db.adminUser.create({ data: {
+      role: 'VIEWER', email: 'former-editor' + tag + '@example.test', password_hash: 'disabled',
+    } });
+    await approve(tokens.generateAdminAccessToken({ sub: stale.id, role: 'CONTENT_ADMIN' })).expect(403);
     await download(id).set(auth(dealer.token)).expect(404);
     expect(sign).not.toHaveBeenCalled();
     const row = await db.marketingAsset.findUnique({ where: { id } });

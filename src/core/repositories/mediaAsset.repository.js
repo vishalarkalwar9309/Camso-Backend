@@ -34,8 +34,16 @@ const mediaAssetRepository = {
   },
 
   async findById(id, prismaClient = prisma) {
-    const file = await prismaClient.mediaAsset.findUnique({ where: { id: String(id) } });
-    return isLibraryUrl(file?.url) || isTrainingUrl(file?.url) ? null : file;
+    // A document upload can be private even when its object name looks ordinary.
+    const file = await prismaClient.mediaAsset.findUnique({
+      where: {
+        id: String(id), marketing_asset: null, training_video: null,
+        document_files: { none: {} },
+      },
+    });
+    // Also reserve replaced objects after their relation has been removed.
+    if (/^supabase:\/\/[^/]+\/(documents|marketing-assets|training-videos)\//.test(file?.url)) return null;
+    return file;
   },
 };
 

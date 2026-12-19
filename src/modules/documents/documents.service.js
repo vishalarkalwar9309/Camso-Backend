@@ -32,6 +32,12 @@ const ApiError = require('../../core/utils/ApiError');
 
 const employee = require('../employee/employee.service');
 
+function fileMetadata(media, accessLevel) {
+  if (!media || accessLevel === 'PUBLIC') return media || undefined;
+  const { id, filename, mime_type, size_bytes } = media;
+  return { id, filename, mime_type, size_bytes };
+}
+
 function resolveDocumentAccessLevel(doc) {
   if (doc.access_level) {
     const explicit = String(doc.access_level).toUpperCase();
@@ -155,7 +161,7 @@ const documentsService = {
           size_bytes: f.media_asset?.size_bytes || null,
           mime_type: f.media_asset?.mime_type || null,
           filename: f.media_asset?.filename || null,
-          media_asset: f.media_asset || undefined,
+          media_asset: fileMetadata(f.media_asset, accessLevel),
         })),
       };
     });
@@ -245,7 +251,7 @@ const documentsService = {
         size_bytes: f.media_asset?.size_bytes || null,
         mime_type: f.media_asset?.mime_type || null,
         filename: f.media_asset?.filename || null,
-        media_asset: f.media_asset || undefined,
+        media_asset: fileMetadata(f.media_asset, accessLevel),
       })),
     };
   },
@@ -366,8 +372,8 @@ const documentsService = {
     const supabaseConfig = require('../../config/supabase');
     let mediaAsset;
 
-    if (existing.access_level === 'EMPLOYEE' && !supabaseConfig.isSupabaseReady) {
-      throw ApiError.forbidden('Private storage is required for employee files.');
+    if (existing.access_level !== 'PUBLIC' && !supabaseConfig.isSupabaseReady) {
+      throw ApiError.forbidden('Private storage is required for restricted files.');
     }
     if (supabaseConfig.isSupabaseReady) {
       const { uploadFileToSupabase } = require('../../core/utils/supabaseStorage');
@@ -488,7 +494,7 @@ const documentsService = {
         }
 
         // Enforce organization scoping if document is tied to a specific organization
-        if (doc.organization_id && actor.org_id && doc.organization_id !== actor.org_id) {
+        if (doc.organization_id && doc.organization_id !== actor.org_id) {
           throw ApiError.forbidden('Cross-organization document access is prohibited.');
         }
       }

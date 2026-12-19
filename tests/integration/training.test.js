@@ -71,6 +71,8 @@ const fixture = () => ({
       await publish(await create({ ...fixture(), ...change })).expect(400);
     }
     const invalid = fixture();
+    invalid.questions[0].correct_indices = [0, 1];
+    await api.post(cms).set(auth(editor)).send(invalid).expect(400);
     invalid.questions[0].correct_indices = [2];
     await api.post(cms).set(auth(editor)).send(invalid).expect(400);
   });

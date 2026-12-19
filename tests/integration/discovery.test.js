@@ -56,6 +56,13 @@ describe('Discovery request validation', () => {
     }
     expect(data.application_types).not.toContain(tag + 'hidden');
     expect(data.categories).toContainEqual(expect.objectContaining({ id: category.id }));
+    // A single underscore occurs literally in industry_segment at tier 5.
+    const single = await api.get(base).query({ category: category.id, q: '_' }).expect(200);
+    expect(single.body.data.items[0]).toMatchObject({ id: product.id, rank_tier: 5 });
+    for (const q of ['%', '__']) {
+      const literal = await api.get(base).query({ category: category.id, q }).expect(200);
+      expect(literal.body.data.items).toEqual([]);
+    }
     const filters = { category: category.id, spec_vehicle_model: tag.toUpperCase(),
       spec_industry_segment: tag, equipment_model: tag, application_type: tag };
     const result = await api.get(base).query(filters).expect(200);

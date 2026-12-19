@@ -8,6 +8,8 @@ services:
     startCommand: node src/server.js
     healthCheckPath: /api/v1/health
     envVars:
+      - key: NODE_VERSION
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: PORT

@@ -28,6 +28,24 @@ const documentsService = require('./documents.service');
 const { validateListQuery, validateDetailParams } = require('./documents.validation');
 const ApiResponse = require('../../core/utils/ApiResponse');
 
+const { activeAdmin } = require('../../core/middleware/trustedAdmin');
+const currentRole = require('../../core/services/learnerAccess');
+
+// Preserve anonymous public downloads without granting stale or demo privileges.
+async function downloadPrincipal(actor, req) {
+  if (!actor) return null;
+  const denied = { id: actor.id, role: 'UNVERIFIED' };
+  if (req.headers.authorization?.slice(7).trim().startsWith('demo_mode_')) return denied;
+  if (['SUPER_ADMIN', 'CONTENT_ADMIN'].includes(actor.role)) {
+    return await activeAdmin(actor) || denied;
+  }
+  if (['DEALER', 'DISTRIBUTOR', 'OEM_PARTNER'].includes(actor.role)) {
+    const role = await currentRole({ headers: req.headers, user: { ...actor, is_business: true } });
+    if (role !== actor.role) return denied;
+  }
+  return actor;
+}
+
 const documentsController = {
   /**
    * list
@@ -115,7 +133,7 @@ const documentsController = {
     }
 
     res.set('Cache-Control', 'private, no-store');
-    const downloadData = await documentsService.downloadDocument(id, lang, actor, req);
+    const downloadData = await documentsService.downloadDocument(id, lang, await downloadPrincipal(actor, req), req);
 
     return ApiResponse.success(res, downloadData);
   },

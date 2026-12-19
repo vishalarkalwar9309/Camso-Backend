@@ -9,7 +9,7 @@ const { extract } = require('../../src/modules/search/image.search');
 const db = require('../../src/config/database');
 const route = '/api/v1/search/image';
 const upload = (buffer, name = 'qa.png') => api.post(route).attach('file', buffer, name);
-const qa = /^postgresql:\/\/[^/]+@127\.0\.0\.1:\d+\/camso_p2_test\?schema=ocrqa\w*$/.test(process.env.DATABASE_URL || '');
+const qa = /^postgresql:\/\/[^/]+@127\.0\.0\.1:\d+\/camso_p2_test\?schema=(?:ocrqa\w*|employee\w+)$/.test(process.env.DATABASE_URL || '');
 
 // Generated QA labels only. No captured images or recognition mocks for these evaluations.
 async function label(text) {
@@ -67,6 +67,11 @@ describe('Image upload limits and errors', () => {
     expect(extract({ text: pid, codes: [] })[0]).toBe(pid);
     expect(extract({ text: '', codes: [pid] })[0]).toBe(pid);
   });
+  it('applies the API rate limit even when query text ends in a probe path', async () => {
+    const response = await api.post(route + '?q=/ready').expect(415);
+    expect(response.headers['ratelimit-limit']).toBeDefined();
+    expect((await api.get('/api/v1/health').expect(200)).headers['ratelimit-limit']).toBeUndefined();
+  });
   it('rejects missing files, extra fields and multiple images', async () => {
     await api.post(route).send({}).expect(415);
     await api.post(route).field('file', 'not bytes').expect(400);
@@ -83,6 +88,19 @@ describe('Image upload limits and errors', () => {
     await upload(wide).expect(422);
     const large = await sharp({ create: { width: 4001, height: 3000, channels: 3, background: 'white' } }).png().toBuffer();
     await upload(large).expect(422);
+  });
+  it('bounds the whole multipart stream without a declared length', async () => {
+    const stream = api.post(route).set('Content-Type', 'multipart/form-data; boundary=test');
+    stream.write(Buffer.alloc(5 * 1024 * 1024 + 16385, 32));
+    const res = await stream.expect(413);
+    expect(res.body.manual_search).toBe(true);
+    await api.post(route).expect(415);
+  });
+  it('cancels a disconnected recognition job and waits for worker exit', async () => {
+    const controller = new AbortController();
+    const job = recognition.recognize(await label('QA'), 10000, controller.signal);
+    controller.abort();
+    await expect(job).rejects.toMatchObject({ code: 'ABORTED' });
   });
   it('kills a worker that exceeds its deadline and reports engine errors safely', async () => {
     const bytes = await label('QA');

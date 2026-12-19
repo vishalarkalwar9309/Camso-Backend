@@ -24,7 +24,7 @@ async function findProductById(productId) {
  */
 async function findDocumentById(documentId) {
   return prisma.document.findUnique({
-    where: { id: documentId, access_level: { not: 'EMPLOYEE' } },
+    where: { id: documentId, access_level: { notIn: ['EMPLOYEE', 'ADMIN'] } },
     select: {
       id: true,
       document_type: true,
@@ -110,7 +110,7 @@ async function createBookmark({ userId, businessUserId, deviceId, productId, tar
           take: 1,
           include: {
             media_asset: {
-              select: { id: true, url: true, filename: true, mime_type: true, size_bytes: true },
+              select: { id: true, filename: true, mime_type: true, size_bytes: true },
             },
           },
         },
@@ -159,7 +159,7 @@ async function findBookmarks({ userId, deviceId, skip = 0, take = 20, sort = 'de
     return { items: [], total: 0 };
   }
 
-  const visible = { OR: [{ document_id: null }, { document: { access_level: { not: 'EMPLOYEE' } } }] };
+  const visible = { OR: [{ document_id: null }, { document: { is_published: true, access_level: { notIn: ['EMPLOYEE', 'ADMIN'] } } }] };
   const where = { AND: [visible] };
   if (userId) {
     where.OR = [
@@ -197,7 +197,7 @@ async function findBookmarks({ userId, deviceId, skip = 0, take = 20, sort = 'de
           take: 1,
           include: {
             media_asset: {
-              select: { id: true, url: true, filename: true, mime_type: true, size_bytes: true },
+              select: { id: true, filename: true, mime_type: true, size_bytes: true },
             },
           },
         },

@@ -47,6 +47,19 @@ describe('Public Content Read APIs Comprehensive Test Suite', () => {
     app = createApp();
   });
 
+  // Model a current partner in the two mocked technical-document cases.
+  function approvedDealer(org) {
+    const db = require('../../src/config/database');
+    jest.spyOn(db.businessUser, 'findFirst').mockImplementationOnce(async ({ where }) => {
+      expect(where).toMatchObject({
+        id: 'dealer_123', role: 'DEALER', status: 'ACTIVE', organization_id: org,
+        organization: { type: 'DEALER', is_active: true, approval_status: 'APPROVED' },
+      });
+      return { role: 'DEALER' };
+    });
+  }
+  afterEach(() => jest.restoreAllMocks());
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -302,6 +315,7 @@ describe('Public Content Read APIs Comprehensive Test Suite', () => {
       documentsRepository.incrementDownloadCount.mockResolvedValue({ ...mockRestrictedDoc, download_count: 11 });
 
       const { generateBusinessAccessToken } = require('../../src/core/utils/tokenService');
+      approvedDealer('org_1');
       const dealerToken = generateBusinessAccessToken({ sub: 'dealer_123', email: 'dealer@test.com', role: 'DEALER', org_id: 'org_1' });
 
       const res = await request(app)
@@ -323,6 +337,7 @@ describe('Public Content Read APIs Comprehensive Test Suite', () => {
       documentsRepository.findPublishedDocumentById.mockResolvedValue(mockRestrictedDoc);
 
       const { generateBusinessAccessToken } = require('../../src/core/utils/tokenService');
+      approvedDealer('different_org');
       const otherOrgToken = generateBusinessAccessToken({ sub: 'dealer_123', email: 'dealer@test.com', role: 'DEALER', org_id: 'different_org' });
 
       const res = await request(app)

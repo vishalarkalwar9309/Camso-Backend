@@ -53,6 +53,10 @@ async function save(id, body, actor) {
   const { lessons, questions, translations, revision, ...data } = body;
   if (id && !revision) throw ApiError.badRequest('Revision required.');
   for (const q of questions) {
+    // With every option correct, a two-option MULTIPLE_CHOICE reveals the answer.
+    if (q.options.length === 2 && q.correct_indices.length === 2) {
+      throw ApiError.badRequest('A two-option question requires one correct answer.');
+    }
     if (q.correct_indices.some(i => i >= q.options.length) ||
         Object.values(q.translations).some(t => t.options && t.options.length !== q.options.length)) {
       throw ApiError.badRequest('Answer or translation does not match the options.');

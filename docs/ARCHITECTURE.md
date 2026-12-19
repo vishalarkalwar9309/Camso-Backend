@@ -22,6 +22,8 @@ See [request flow](DATA_FLOW.md) and [setup](SETUP_GUIDE.md).
 
 AssetsManager uses the authenticated admin router. The public router and admin router share src/modules/assets. MarketingAsset owns audience and publication metadata with an optional unique MediaAsset relation while drafting. Database checks limit public records to logos and require media and an audience at publication.
 
+Organization approvals require a current SUPER_ADMIN or CONTENT_ADMIN. The document controller resolves current partner and administrator permissions before download. Public linking through testimonials and product images excludes document, library and training media IDs.
+
 The service applies a shared visibility query to mobile listings and file resolution. Business roles require a matching active account and active approved organization. Employees use the employee service's current entitlement check. The dedicated marketing-assets/ private storage prefix is excluded from general media lookup, testimonial attachment and document signing.
 
 ## Training Centre

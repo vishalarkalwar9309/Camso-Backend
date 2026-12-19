@@ -2,7 +2,7 @@
 
 ## Baseline evidence
 
-- Integrated Camso origin/main f19a413 has Vira's latest Flutter work. Its backend src, tests, prisma, dashboard, Dockerfile and Render trees match Camso-Backend feature/frontend-integration 1b46ae8 (47 test files, 7 SQL migrations). Flutter document fixes 6da0287 are on a sibling branch. Review separately with Vira.
+- At initial selection, integrated Camso origin/main was f19a413. Its backend src, tests, prisma, dashboard, Dockerfile and Render trees match Camso-Backend feature/frontend-integration 1b46ae8 (47 test files, 7 SQL migrations). Flutter document fixes 6da0287 are on a sibling branch. Review separately with Vira.
 - Camso-Backend origin/feature/supabase-render-deployment bec7b6e has 59 baseline test files and 9 SQL migrations, stronger document checks, scoped business data, calculations and system health. The local 8cab32c checkout has overlapping DocumentsManager.jsx edits and untracked helper scripts. Preserve and review before integrating those edits.
 - Backend main 92f9b9a has 4 test files and no tracked SQL migrations. Integrated-backend 20d2527 has 46 and 7, vishal_02 e04bab6 has 37 and 5, day10-admin-crud ba7f55e has 12 and 1. Separate Flutter origin/main 06467f8 predates f19a413. Older backend folders have a single initial migration.
 - The workspace provided IMPLEMENTATION_PLAN.md and REMAINING_WORK.md dated December 19. No REMAINING_WORK(1).md was located. Reviewed CAMSO SOW_260821_105506.pdf and the scanned SOW Mobile App_260804_151115.pdf via OCR.
@@ -47,4 +47,29 @@ Windows Node 24, disposable PostgreSQL 16, existing seven-product seed. Four foc
 
 Tests also exercised malformed, mismatched, multiple and oversized uploads, excessive dimensions/pixel count, a forced worker deadline, simulated engine failure and overlapping requests. This is not a production accuracy study. Curved, embossed, dirty, low-light and multilingual sidewalls remain unverified. No reference-image similarity or tread classification is implemented. Barcode strings are searched against existing catalogue fields without an assumed external barcode mapping. Candidate ranks reflect catalogue relevance, not recognition confidence.
 
-Docker and Render build settings were updated. Linux runtime, cold-start latency, peak native memory and mobile end-to-end validation remain deferred. The worker deadline is 10 seconds, separate from the 15-second upload guard. Use manual entry if recognition is unavailable.
+## Independent review and Linux rehearsal
+
+- **High**. Document downloads previously trusted old organization or admin roles. The organization status route could accept stale admin privileges. Both now recheck live privileges. Public document metadata and bookmarks exposed restricted storage URLs. These are suppressed, and protected media IDs cannot be reused in testimonials or product images. Existing externally hosted or previously signed files still require storage-side controls.
+- **Medium**. The API rate limiter exempted arbitrary URLs ending with a probe suffix. Multipart framing could evade the total byte cap without Content-Length. Recognition now bounds streamed uploads, cancels disconnected work and retains the 10-second worker deadline and 15-second upload guard. Binary quizzes with both choices correct exposed the answer through the multiple-choice type. New saves reject that configuration.
+- **Correctness**. Literal SQL pattern characters previously widened text and legacy specification searches. Tests now distinguish an actual underscore in industry_segment from wildcards. The isolated image suite now runs alongside the employee, asset and training suites.
+
+**Migration rehearsal.** The first seven integrated migration files at a6f8008 match the P3 deployment baseline bec7b6e. No newer P3 migration branch was identified on either remote. The older day10-admin-crud branch has a separate initial migration. On disposable PostgreSQL 16, upgrading 7 to 9 assigned PUBLIC to a legacy fixture. After classifying it as DEALER, upgrading to 13 retained that classification, publication and nine downloads, an approved dealer organization, a 23-hit counter and a search log with four results. Both search rows became GLOBAL. Review legacy documents before enabling traffic.
+
+**Runtime.** The original Node 20 image reported unsupported Firebase dependencies. The rebuilt Linux Alpine image ran Node 24.23.0 as UID 1000 with all 13 migrations, Sharp 0.35.6, Tesseract.js 7.0.0, bundled English pretrained data 1.0.0 and ZXing WASM 3.1.9. A read-only API container on an internal Docker network without an outbound route connected to isolated PostgreSQL. Both root and versioned health and readiness returned 200. Firebase was unconfigured.
+
+**Measured sample.** Separate HTTP client container, 2 CPU and 768 MiB API limits. Eight sequential synthetic images, one malformed image and two competing requests. Milliseconds include HTTP, recognition and lookup.
+
+| Input | Final result | ms |
+|---|---|---:|
+| 10-16.5 PNG, first image | Size match | 646 |
+| CTL400 and XTR770 full PIDs | Both tier 1 | 540, 501 |
+| SKS-S1-10-16.5 | SKS-51-10-16.5 misread, product at tier 3 | 511 |
+| Blank and QA999999 | NO_TEXT and NO_MATCH | 394, 467 |
+| Code 128 MH701-460-70R24 | Tier 1 | 431 |
+| 4000 by 3000 JPEG | Size match | 862 |
+| Malformed PNG | 422 | 82 |
+| Overlap | 200 and 429 | 470, 6 |
+
+API cgroup memory was 49.9 MiB before the probes, 175.3 MiB peak and 56.8 MiB afterward. No OOM event or surviving worker was observed. A pre-update QA999999 probe timed out at 10,014 ms. Three immediate retries and the final probe succeeded. Cause unknown. Use manual fallback on timeout. This small local workload does not establish staging capacity, real-world accuracy, similarity or tread classification. No custom model was trained.
+
+**Release gates.** Production npm audit fell from 28 findings (3 critical) to 14 (8 high, 6 moderate, zero critical). Resolve remaining Firebase/gRPC, Prisma tooling and glob/minimatch dependency findings with owners before release. No forced major upgrades. Verify private storage, legacy document classification, staging resource limits and Flutter device flows. Follow [Avni's handoff](API_CONTRACTS.md).

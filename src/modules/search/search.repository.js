@@ -71,6 +71,8 @@ async function searchRankedProducts({
   page = 1,
   pageSize = 20,
 }) {
+  // Catalogue terms are literal text, including PostgreSQL LIKE metacharacters.
+  const escapeLike = value => value.toLowerCase().replace(/[\\%_]/g, '\\$&');
   const normalizedQuery = (query || '').trim();
   const offset = (page - 1) * pageSize;
 
@@ -97,7 +99,7 @@ async function searchRankedProducts({
         )`);
         continue;
       }
-      const specVal = `%${sf.value.toLowerCase()}%`;
+      const specVal = `%${escapeLike(sf.value)}%`;
       conditions.push(
         Prisma.sql`EXISTS (
           SELECT 1 FROM product_specifications ps
@@ -114,8 +116,8 @@ async function searchRankedProducts({
 
   if (normalizedQuery) {
     const queryExact = normalizedQuery;
-    const queryPrefix = `${normalizedQuery.toLowerCase()}%`;
-    const queryLike = `%${normalizedQuery.toLowerCase()}%`;
+    const queryPrefix = `${escapeLike(normalizedQuery)}%`;
+    const queryLike = `%${escapeLike(normalizedQuery)}%`;
 
     rankSelectSql = Prisma.sql`,
       CASE

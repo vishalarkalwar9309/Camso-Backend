@@ -139,26 +139,18 @@ describe('Document Access Security & Deployment Readiness Test Suite', () => {
     },
   ];
 
-  const oemToken = generateBusinessAccessToken({
-    sub: 'test_oem_user_id',
-    email: 'test.oem@camso.local',
-    role: 'OEM_PARTNER',
-    org_id: 'org_oem_1',
-  });
-
-  const dealerToken = generateBusinessAccessToken({
-    sub: 'test_dealer_user_id',
-    email: 'test.dealer@camso.local',
-    role: 'DEALER',
-    org_id: 'org_dealer_1',
-  });
-
-  const distributorToken = generateBusinessAccessToken({
-    sub: 'test_dist_user_id',
-    email: 'test.dist@camso.local',
-    role: 'DISTRIBUTOR',
-    org_id: 'org_dist_1',
-  });
+  let oemToken, dealerToken, distributorToken, dealer;
+  const partners = [];
+  async function createPartner(role) {
+    const account = await prisma.businessUser.create({ data: {
+      role, status: 'ACTIVE', password_hash: 'disabled',
+      email: require('node:crypto').randomUUID() + '@example.test',
+      organization: { create: { type: role, name: 'QA document ' + role, approval_status: 'APPROVED' } },
+    } });
+    partners.push(account);
+    const token = generateBusinessAccessToken({ sub: account.id, role, org_id: account.organization_id });
+    return { account, token };
+  }
 
   const endUserToken = generateAccessToken({
     sub: 'test_end_user_id',
@@ -197,6 +189,10 @@ describe('Document Access Security & Deployment Readiness Test Suite', () => {
       await prisma.document.deleteMany({ where: { id: { in: TEST_DOCS.map((d) => d.id) } } });
       await prisma.mediaAsset.deleteMany({ where: { id: { in: TEST_MEDIA.map((m) => m.id) } } });
     } catch (_) {}
+
+    oemToken = (await createPartner('OEM_PARTNER')).token;
+    ({ account: dealer, token: dealerToken } = await createPartner('DEALER'));
+    distributorToken = (await createPartner('DISTRIBUTOR')).token;
 
     // Seed deterministic media assets
     for (const m of TEST_MEDIA) {
@@ -244,12 +240,39 @@ describe('Document Access Security & Deployment Readiness Test Suite', () => {
 
   afterAll(async () => {
     global.fetch = originalFetch;
+    for (const p of partners) {
+      await prisma.businessUser.delete({ where: { id: p.id } });
+      await prisma.businessOrganization.delete({ where: { id: p.organization_id } });
+    }
     try {
       await prisma.translation.deleteMany({ where: { id: { in: TEST_TRANSLATIONS.map((t) => t.id) } } });
       await prisma.documentFile.deleteMany({ where: { id: { in: TEST_FILES.map((f) => f.id) } } });
       await prisma.document.deleteMany({ where: { id: { in: TEST_DOCS.map((d) => d.id) } } });
       await prisma.mediaAsset.deleteMany({ where: { id: { in: TEST_MEDIA.map((m) => m.id) } } });
     } catch (_) {}
+  });
+
+  test('withdrawn organization, missing organization, demo and stale admin cannot download', async () => {
+    const path = '/api/v1/documents/' + DEALER_WARRANTY_DOC_ID + '/download';
+    const get = token => request(app).get(path).set('Authorization', 'Bearer ' + token);
+    const { generateAdminAccessToken } = require('../../src/core/utils/tokenService');
+    await get(generateBusinessAccessToken({ sub: dealer.id, role: dealer.role })).expect(403);
+    await get(generateAdminAccessToken({ sub: dealer.id, role: 'CONTENT_ADMIN' })).expect(403);
+    await get('demo_mode_admin_token').expect(403);
+    const { account, token } = await createPartner('DEALER');
+    await get(token).expect(200);
+    await prisma.businessOrganization.update({
+      where: { id: account.organization_id }, data: { approval_status: 'SUSPENDED' },
+    });
+    await get(token).expect(403);
+  });
+
+  test('public metadata omits restricted storage locations', async () => {
+    for (const path of ['/documents?pageSize=50', '/documents/' + DEALER_WARRANTY_DOC_ID]) {
+      const response = await request(app).get('/api/v1' + path).expect(200);
+      expect(response.text).toContain(DEALER_WARRANTY_DOC_ID);
+      expect(response.text).not.toContain(TEST_MEDIA.find(m => m.id === 'cmv9_media_dealer').url);
+    }
   });
 
   describe('1. Anonymous Public Downloads', () => {

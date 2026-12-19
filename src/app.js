@@ -72,7 +72,8 @@ const limiter = rateLimit({
   max: env.RATE_LIMIT_MAX,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.path === '/health' || req.path === '/ready' || req.originalUrl?.endsWith('/health') || req.originalUrl?.endsWith('/ready'),
+  skip: req => ['GET', 'HEAD'].includes(req.method) &&
+    ['/health', '/ready', '/v1/health', '/v1/ready'].includes(req.path),
   message: {
     success: false,
     error: {

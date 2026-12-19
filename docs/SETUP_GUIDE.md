@@ -1,6 +1,6 @@
 # P2 setup and release checks
 
-Use this supplement with [local development](LOCAL_DEVELOPMENT.md), [Firebase setup](FIREBASE_SETUP.md) and [deployment](PRODUCTION_DEPLOYMENT.md). Node 24 and PostgreSQL 16 were used for QA. Dockerfile targets Node 20. No Compose file is tracked.
+Use this supplement with [local development](LOCAL_DEVELOPMENT.md), [Firebase setup](FIREBASE_SETUP.md) and [deployment](PRODUCTION_DEPLOYMENT.md). Node 24 and PostgreSQL 16 were used for QA. Docker and Render target Node 24. Firebase Admin and Google Cloud packages in the lockfile require Node 22 or later. The container runs as the node user. Make any mounted uploads directory writable by that user. No Compose file is tracked.
 
 1. Use an isolated backend checkout. Run `npm ci`. Configure DATABASE_URL and JWT_ACCESS_SECRET privately. Use NODE_ENV=test for QA. Never copy production secrets or include local env files in the handover.
 2. For the full suite use a **new disposable PostgreSQL database** named `camso_p2_test` on a separate loopback port. Verify the target before any writes. Run `npx prisma validate`, `npx prisma generate`, then `npx prisma migrate deploy` only against that empty test target. The discovery DB tests require that database name.
@@ -10,6 +10,8 @@ Use this supplement with [local development](LOCAL_DEVELOPMENT.md), [Firebase se
 6. In admin-dashboard run `npm ci`, set VITE_API_URL to the intended API base, then `npm run build`. Verify the rankings after signing in with an authorized account.
 
 ## Release gate
+
+Before upgrading a seven-migration integrated installation, keep public traffic off until all existing documents have been classified. Migration 8 defaults legacy documents to PUBLIC. Move restricted files off public URLs, verify private bucket enforcement, and test denial of old links. Existing external links cannot be revoked by the API.
 
 Compare migration histories with P3 and rehearse upgrades on a staging copy. Back up and verify restore. The new key replaces the old single-column uniqueness constraint. Old search writers using ON CONFLICT(query_text) cannot coexist with the new key. Drain old writers, coordinate the migration and API rollout, and verify counts and history before resuming traffic. The migration has a five-second lock timeout. Do not revert the key over regional rows without an approved reconciliation plan.
 
@@ -43,6 +45,8 @@ To publish graded content configure option keys, passing percentage and retry po
 ## Recognition setup and handover without content
 
 Run npm ci --include=optional with the committed lockfile. Do not omit platform-specific Sharp binaries. Docker and the Render backend build include optional packages. The worker, English traineddata and ZXing WASM are shipped via src and production dependencies. No system OCR installation, remote service or AI key is required. Rebuild dependencies for the target OS instead of copying Windows node_modules.
+
+A full run must use a fresh employee-prefixed QA schema such as `employeereviewfull1` on loopback `camso_p2_test`. This activates both entitlement and real recognition cases. Apply migrations and both QA seeds with temporary demo passwords before `npm test -- --runInBand`.
 
 For focused tests use a fresh loopback PostgreSQL database camso_p2_test with schema=ocrqa, the existing migrations and prisma/seed.js only on that disposable target. Set NODE_ENV=test and a temporary JWT_ACCESS_SECRET. Run npm test -- --runInBand --runTestsByPath tests/unit/search.voice.test.js tests/unit/search.service.test.js tests/unit/search.validation.test.js tests/integration/search.image.test.js. The database-specific image evaluations skip outside the isolated naming convention. Synthetic SVG label rendering needs an available sans-serif font on the test host.
 

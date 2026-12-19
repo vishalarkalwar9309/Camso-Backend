@@ -29,7 +29,9 @@ adminOrgsRouter.use(adminGuard);
 adminOrgsRouter.use(auditContext);
 
 adminOrgsRouter.get('/', requireRole('SUPER_ADMIN', 'CONTENT_ADMIN', 'VIEWER'), controller.listOrganizations);
-adminOrgsRouter.patch('/:id/status', requireRole('SUPER_ADMIN', 'CONTENT_ADMIN'), controller.updateOrganizationApproval);
+adminOrgsRouter.patch('/:id/status',
+  require('../../core/middleware/trustedAdmin')('SUPER_ADMIN', 'CONTENT_ADMIN'),
+  controller.updateOrganizationApproval);
 
 module.exports = {
   adminUsersRouter,

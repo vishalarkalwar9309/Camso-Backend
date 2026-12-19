@@ -1,6 +1,6 @@
 # P2 progress • 19 December 2026
 
-Working branch `codex/p2-search` from Camso-Backend `bec7b6e`. Flutter reference is integrated Camso `f19a413`. See [findings](FINDINGS_AND_LIMITATIONS.md) for the baseline comparison. Scope follows the 19 December workspace plan and remaining-work file, plus both August SOWs.
+Working branch `codex/p2-search` from Camso-Backend `bec7b6e`. Flutter reference checked through integrated Camso `a6f8008`. See [findings](FINDINGS_AND_LIMITATIONS.md) for the baseline comparison. Scope follows the 19 December workspace plan and remaining-work file, plus both August SOWs.
 
 | Area | At baseline | Current backend evidence |
 |---|---|---|
@@ -44,7 +44,16 @@ Branch codex/p2-search. Current implementation 9c0fe4f (PID separator regression
 
 Four focused suites passed, 52 tests, zero skipped. All seven catalogue PIDs retain their separators. Isolated PostgreSQL verified printed labels and a Code 128 fixture against real seed records. See FINDINGS_AND_LIMITATIONS.md for the observed S1 recognition error. Existing empty states inspected only.
 
-Next session, in order:
-1. Independently review upload limits, worker isolation, recognition matching and mobile fallbacks. Run the deferred full regression suite on disposable data.
-2. P4 should wire extracted_terms and manual_search, check the multipart flow on devices and verify CMS onboarding with the team.
-3. Build the target Linux container and smoke-test OCR offline, memory and latency in staging before any deployment. No representative tyre-photo accuracy or visual similarity validation is available.
+## Independent P2 review through 7c8c225
+
+Reviewed the eight local commits from bec7b6e and affected paths. The local review commit containing this entry is the resume point. Retrieve it with git log -1 --oneline -- docs/P2_PROGRESS.md.
+
+- Enforced current organization approvals and document roles. Removed restricted storage URLs from mobile metadata, filtered withdrawn bookmarks, and blocked private media reuse on public records. Protected restricted uploads and ambiguous two-option quizzes.
+- Escaped literal search wildcards, restricted rate-limit exemptions to probe paths, bounded chunked multipart uploads and cancelled abandoned workers. Unified isolated OCR and entitlement test selection.
+- Fresh PostgreSQL 16 regression passed all 728 tests across 65 suites, zero skipped. After dependency updates, 194 tests across 14 affected suites passed. CMS navigation and request shapes reviewed. No CMS changes or rebuild.
+- Rehearsed the integrated seven-migration history through P3 migration 9 and P2 migration 13 with fixtures. See [findings](FINDINGS_AND_LIMITATIONS.md) for Linux measurements and open gates.
+
+Next actions
+1. Resolve remaining dependency advisories with the owners and verify the production lockfile. Coordinate legacy document classification, private storage and migration cutover with P3.
+2. Avni and Vira should apply the [handoff](API_CONTRACTS.md), test signed media, revocation, regional search, training submissions and image fallback on devices.
+3. Rehearse staging load and backup restoration, then revisit release approval. Keep empty states for unavailable client content.

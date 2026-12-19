@@ -85,6 +85,31 @@ const asUser = user => generateAccessToken({ sub: user.id, is_guest: user.is_gue
     await api.get(download).set(auth(token)).expect(404);
   });
 
+  it('blocks reusing employee media on public records and suppresses restricted bookmark URLs', async () => {
+    const file = await db.documentFile.findFirstOrThrow({ where: { document_id: doc.id } });
+    const media_asset_id = file.media_asset_id;
+    await api.post(base + '/admin/testimonials').set(auth(editor)).send({ media_asset_id }).expect(404);
+    const product = await db.product.findFirstOrThrow({ where: { is_active: true } });
+    await api.post(base + '/admin/products/' + product.id + '/images').set(auth(editor))
+      .send({ media_asset_id, url: 'https://example.invalid/qa.png' }).expect(404);
+
+    const url = 'https://example.invalid/' + tag;
+    const restricted = await db.document.create({ data: {
+      document_type: 'TECHNICAL_GUIDE', access_level: 'DEALER', is_published: true,
+      files: { create: { language_code: 'en', media_asset: { create: {
+        url, filename: 'qa.pdf', mime_type: 'application/pdf', size_bytes: 1,
+      } } } },
+    } });
+    const bookmark = await api.post(base + '/bookmarks').set(auth(token))
+      .send({ target_type: 'DOCUMENT', document_id: restricted.id }).expect(201);
+    expect(bookmark.text).not.toContain(url);
+    const list = await api.get(base + '/bookmarks').set(auth(token)).expect(200);
+    expect(list.text).toContain(restricted.id);
+    expect(list.text).not.toContain(url);
+    await db.document.update({ where: { id: restricted.id }, data: { is_published: false } });
+    expect((await api.get(base + '/bookmarks').set(auth(token)).expect(200)).text).not.toContain(restricted.id);
+  });
+
   it('keeps employee documents and contacts out of public endpoints and bookmarks', async () => {
     await api.patch(base + '/admin/documents/' + doc.id).set(auth(editor)).send({ is_published: true }).expect(200);
     await api.put(base + '/admin/content/' + key).set(auth(editor))

@@ -488,6 +488,10 @@ async function attachProductImage(adminId, productId, imageData) {
     throw ApiError.notFound('Product not found.');
   }
 
+  if (imageData.media_asset_id &&
+      !await require('../../core/repositories/mediaAsset.repository').findById(imageData.media_asset_id)) {
+    throw ApiError.notFound('Media unavailable.');
+  }
   const image = await repo.attachProductImage(existing.id, imageData);
 
   await auditService.record({

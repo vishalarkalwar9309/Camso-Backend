@@ -5,6 +5,7 @@ npm-debug.log
 backups
 uploads
 *.sql
+!prisma/migrations/*/migration.sql
 *.log
 coverage
 dist

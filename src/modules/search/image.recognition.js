@@ -2,7 +2,7 @@
 
 const { fork } = require('node:child_process');
 
-function recognize(buffer, timeout = 10000) {
+function recognize(buffer, timeout = 10000, signal) {
   return new Promise((resolve, reject) => {
     const child = fork(require.resolve('./image.worker'), [], {
       serialization: 'advanced', silent: true, windowsHide: true, execArgv: ['--max-old-space-size=192'],
@@ -11,6 +11,11 @@ function recognize(buffer, timeout = 10000) {
     child.stdout.resume();
     child.stderr.resume();
     let output, failure;
+    const cancel = () => {
+      failure = 'ABORTED';
+      child.kill('SIGKILL');
+    };
+    signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(() => {
       failure = 'TIMEOUT';
       child.kill('SIGKILL');
@@ -19,9 +24,11 @@ function recognize(buffer, timeout = 10000) {
     child.once('error', () => { failure = 'UNAVAILABLE'; });
     child.once('close', () => {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
       if (!failure && output) return resolve(output);
       reject(Object.assign(new Error('Recognition failed'), { code: failure || 'UNAVAILABLE' }));
     });
+    if (signal?.aborted) return cancel();
     child.send(buffer, err => {
       if (err) child.kill('SIGKILL');
     });
