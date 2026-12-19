@@ -40,4 +40,11 @@ Both phases implemented in src/modules/training and the CMS. Prisma validation, 
 
 ## Recognition checkpoint
 
-Voice checkpoint 999f664 passed 30 tests. Local OCR and barcode pipeline passed 43 focused tests including synthetic labels on isolated PostgreSQL. Next: record the recognition commit, document evaluation limits and review new code only.
+Branch codex/p2-search. Current implementation 9c0fe4f (PID separator regression fix), following 999f664 (voice) and 9f323af (local OCR/barcode). The following docs-only checkpoint is the resume point. Run git log -1 --oneline for its ID.
+
+Four focused suites passed, 52 tests, zero skipped. All seven catalogue PIDs retain their separators. Isolated PostgreSQL verified printed labels and a Code 128 fixture against real seed records. See FINDINGS_AND_LIMITATIONS.md for the observed S1 recognition error. Existing empty states inspected only.
+
+Next session, in order:
+1. Independently review upload limits, worker isolation, recognition matching and mobile fallbacks. Run the deferred full regression suite on disposable data.
+2. P4 should wire extracted_terms and manual_search, check the multipart flow on devices and verify CMS onboarding with the team.
+3. Build the target Linux container and smoke-test OCR offline, memory and latency in staging before any deployment. No representative tyre-photo accuracy or visual similarity validation is available.

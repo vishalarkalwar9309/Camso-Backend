@@ -33,3 +33,10 @@
 2. Learner reads recheck eligibility and publication, apply translations and load only that account's progress. Module detail can include temporary signed video links. Explicit completion is separate from resume position.
 3. Module-level PostgreSQL row locking serializes editorial writes, progress and submissions. Assessment validates question membership, option IDs, required lesson completion and the retry policy. Single and multiple selections earn one point per exact match, no partial credit. Passing uses score × 100 >= configured percentage × question count without rounding.
 4. Passing with certification enabled creates one certificate per learner and module in the same transaction as the result. Replays return the saved result. Further passes do not duplicate the credential. Revocation or unpublication hides the module and its certificates. Existing records remain available again if eligibility is restored.
+
+## Voice and image pipeline
+
+1. For transcripts, collapse whitespace and parse whole supported measurements or identifiers. For example, ten sixteen point five becomes 10-16.5. Preserve ambiguous text such as ten sixteen. Existing category, specification and country filters remain in the normal search path.
+2. For images, bound the upload to one file, check its signature and type, then decode in a disposable worker. Reject images over 12 million pixels, 6,000 pixels per side, non-8-bit input and reported multi-page images. Auto-orient and fit within 1,600 pixels per side.
+3. Read barcode strings from pixels and run English OCR on a grayscale PNG. Normalize separators, sizes, alphanumeric codes and words including visible brands. Never fetch scanned URLs. Keep up to eight unique terms. Do not retain uploads or raw OCR in application storage.
+4. Use the existing six-tier repository for each term, up to ten results per term. Deduplicate products by ID, keep their best tier and return up to 20 candidates. This route does not write user search history or popularity. The caller can refine via text search.

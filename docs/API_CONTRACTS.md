@@ -107,3 +107,13 @@ Handle 400 invalid parameters, 401 missing or invalid token, 403 missing approva
 ### Training CMS API
 
 SUPER_ADMIN and CONTENT_ADMIN only. Under /admin/training/modules use GET and POST for the collection, GET, PUT, PATCH and DELETE for /:id. POST creates a draft. PUT replaces the nested lesson and question arrays with the current revision. Preserve existing child IDs for edits, omit IDs for additions, omit rows for archival. PATCH accepts is_published and revision. DELETE archives. POST /:id/lessons/:lessonId/video accepts multipart file. CMS-only responses include editable answer indices. Never expose admin data or credentials in the mobile app.
+
+## Voice and image discovery • Avni
+
+Send an English transcript as q to the existing GET /api/v1/search. Supply country or region as for text search. The returned query is normalized when it matches a complete size or identifier. Speech capture belongs to Flutter.
+
+POST /api/v1/search/image is public. Use multipart/form-data with one file field named file, maximum 5 MiB (5,242,880 bytes). Use JPEG, PNG or WebP. application/octet-stream is accepted with a recognized signature. Do not submit a score, external URL or additional fields.
+
+- HTTP 200 returns data with status, extracted_terms, items and manual_search. MATCHED uses existing ranked product objects. NO_MATCH means terms were extracted without catalogue hits. NO_TEXT means no usable terms. Both return empty items and manual_search true.
+- Offer editable manual search using the extracted text. Do not label a candidate as confirmed fitment. There is no recognition confidence field.
+- 400 malformed multipart, 413 oversized file, 415 unsupported format, 422 invalid image or dimensions, 429 busy, 503 engine unavailable, 504 recognition deadline. Offer manual entry on failure. Vira's current repository reads items but needs P4 wiring for the terms and specific fallback states.

@@ -31,3 +31,20 @@
 - Certification is a database record. No client PDF design, expiry, renewal or external verification policy was supplied. Confirm the one-record-per-module rule and revision behavior before rollout. Existing credentials are retained across edits.
 - Completion records a learner action, not verified playback time. Quiz and assessment are alternate routes to one graded question set. Only exact-match single and multiple choices are supported.
 - Verify private bucket enforcement, playback, seeking and signed-link renewal on devices. QA used simulated uploads and signing. A signing failure leaves video_url null on module detail. Previously signed URLs may remain usable for 60 seconds. Older private video objects are retained after replacement.
+
+## Recognition evaluation • 19 December 2026
+
+Windows Node 24, disposable PostgreSQL 16, existing seven-product seed. Four focused suites passed (52 tests, zero skipped). Synthetic fixtures were generated in memory. No client images or external AI services were used.
+
+| Input | Observed result |
+|---|---|
+| Printed 10-16.5 | SKS-S1-10-16.5 ranked first. Other products can share the size. |
+| Printed CTL400-400X86X52 and XTR770-12-16.5 | Both exact identifiers extracted and corresponding product first. |
+| Printed CAMSO | Brand text extracted. No product identity inferred from the brand alone. |
+| Generated Code 128 encoding MH701-460-70R24 | Exact catalogue PID at tier 1. |
+| Blank label and QA999999 | NO_TEXT and NO_MATCH respectively, with manual fallback. |
+| Additional printed SKS-S1-10-16.5 probe | OCR read SKS-51-10-16.5. No speculative character correction. Literal PID input is preserved separately. |
+
+Tests also exercised malformed, mismatched, multiple and oversized uploads, excessive dimensions/pixel count, a forced worker deadline, simulated engine failure and overlapping requests. This is not a production accuracy study. Curved, embossed, dirty, low-light and multilingual sidewalls remain unverified. No reference-image similarity or tread classification is implemented. Barcode strings are searched against existing catalogue fields without an assumed external barcode mapping. Candidate ranks reflect catalogue relevance, not recognition confidence.
+
+Docker and Render build settings were updated. Linux runtime, cold-start latency, peak native memory and mobile end-to-end validation remain deferred. The worker deadline is 10 seconds, separate from the 15-second upload guard. Use manual entry if recognition is unavailable.

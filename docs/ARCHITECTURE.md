@@ -29,3 +29,9 @@ The service applies a shared visibility query to mobile listings and file resolu
 TrainingModule owns ordered TrainingLesson and TrainingQuizQuestion rows. TrainingProgress and TrainingSubmission are scoped by server-derived business or user identity and revision. TrainingCertification links to the issuing submission with a unique module and learner pair. All six models are introduced by migration 13. Translation rows use TRAINING_MODULE, TRAINING_LESSON and TRAINING_QUESTION. Localized options preserve source order.
 
 The library and training routes share learnerAccess.js. TrainingManager handles nested authoring and publication. Only the editor endpoints expose answer keys. Learner responses explicitly select safe fields. The training-videos/ prefix is private and excluded from generic media resolution and document signing.
+
+## Local recognition
+
+search/voice.js recognizes English number groups, decimals, separators and complete size or PID forms. It preserves ambiguous phrases. The existing service applies it before ranking and regional accounting.
+
+POST /search/image uses Multer memory storage and a single admission slot per Node process. image.recognition.js forks a short-lived child with a limited environment and 192 MiB JS heap target. Sharp validates and resizes. ZXing WASM reads barcodes and Tesseract.js runs a bundled pretrained English LSTM model. Both load local files. No image leaves the server for recognition, no training dataset is built and no custom model is trained. The JS heap limit does not cover native or WASM memory. Set host-level resource limits and monitor before increasing concurrency.

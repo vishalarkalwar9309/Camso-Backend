@@ -39,3 +39,11 @@ Apply 20261219210000_training_centre after migration 12 on the disposable target
 Open /admin/training with an active content or super admin. Choose approved audiences and module order. Mark each lesson's publication and completion requirements. Supply base text or a private video for every published lesson. Save before uploading MP4 or MOV (50 MB maximum). Only published public reference documents can be linked. Use the language selector for localized text, preserving option order.
 
 To publish graded content configure option keys, passing percentage and retry policy. Certificate issuance is opt-in and requires a certificate title, questions and at least one required lesson. All required lessons must be published for certification. Review before saving changes since each draft revision starts fresh progress and attempt limits. Unpublish to pause access without editing.
+
+## Recognition setup and handover without content
+
+Run npm ci --include=optional with the committed lockfile. Do not omit platform-specific Sharp binaries. Docker and the Render backend build include optional packages. The worker, English traineddata and ZXing WASM are shipped via src and production dependencies. No system OCR installation, remote service or AI key is required. Rebuild dependencies for the target OS instead of copying Windows node_modules.
+
+For focused tests use a fresh loopback PostgreSQL database camso_p2_test with schema=ocrqa, the existing migrations and prisma/seed.js only on that disposable target. Set NODE_ENV=test and a temporary JWT_ACCESS_SECRET. Run npm test -- --runInBand --runTestsByPath tests/unit/search.voice.test.js tests/unit/search.service.test.js tests/unit/search.validation.test.js tests/integration/search.image.test.js. The database-specific image evaluations skip outside the isolated naming convention. Synthetic SVG label rendering needs an available sans-serif font on the test host.
+
+Empty handover is supported. Asset and training managers display empty lists. The employee portal returns empty arrays for absent approved content. When authorized material is available, use the existing asset draft and publication workflow, training module editor and private employee content/document endpoints described above. Never promote QA fixtures to production.
