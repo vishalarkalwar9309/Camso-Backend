@@ -20,6 +20,12 @@
 4. Recent reads group by term for the JWT subject. Clearing removes user, business and device associations on matching SearchLog rows. Counts remain. This operation does not erase separate activity events or local Flutter preferences.
 5. The CMS requests `/admin/analytics/catalogue`. Summary totals populate cards, global search terms and product bookmark counts populate the ranked lists. See [contracts](API_CONTRACTS.md).
 
+## Document classification
+
+1. The CMS posts the selected access level. Missing input defaults to ADMIN in validation, persistence and PostgreSQL. The CMS shows access independently of publication.
+2. Migration 14 compares PUBLIC rows with migration 8's recorded completion in UTC. Older rows are held for review as ADMIN. Titles and translations never decide access.
+3. Public listing, detail and download handlers deny unknown classifications to mobile callers. Verify private media, role and current entitlement before resolving restricted files. Collect a new signed link after expiry.
+
 ## Asset publication and download
 
 1. An editor saves a draft. File upload passes through the existing in-memory upload middleware and format checks. Supabase stores the object under a unique marketing-assets/ subdirectory.

@@ -666,7 +666,7 @@ model Document {
   product_id     String?
   category_id    String?
   document_type  DocumentType
-  access_level   DocumentAccessLevel @default(PUBLIC)
+  access_level   DocumentAccessLevel @default(ADMIN)
   is_published   Boolean             @default(false)
   download_count Int                 @default(0)
   created_at     DateTime            @default(now())

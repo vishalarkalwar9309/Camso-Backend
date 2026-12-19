@@ -14,7 +14,8 @@
  *   their safe local/mock fallback path when offline.
  */
 
-const admin = require('firebase-admin');
+const { cert, getApps, initializeApp } = require('firebase-admin/app');
+const { getMessaging: messaging } = require('firebase-admin/messaging');
 
 let firebaseApp = null;
 let isFirebaseReady = false;
@@ -38,11 +39,12 @@ function initFirebase(env = process.env) {
 
   try {
     // If an app already exists with default name, reuse it
-    if (admin.apps.length > 0) {
-      firebaseApp = admin.app();
+    const existing = getApps().find(app => app.name === '[DEFAULT]');
+    if (existing) {
+      firebaseApp = existing;
     } else {
-      firebaseApp = admin.initializeApp({
-        credential: admin.credential.cert({
+      firebaseApp = initializeApp({
+        credential: cert({
           projectId,
           clientEmail,
           privateKey,
@@ -53,7 +55,7 @@ function initFirebase(env = process.env) {
     isFirebaseReady = true;
   } catch (err) {
     // Log warning and fallback gracefully — do not crash the API server
-    console.warn(`[Firebase] Initialization warning: ${err.message}. Running in mock/offline mode.`);
+    console.warn('[Firebase] Initialization failed. Check server credentials.');
     firebaseApp = null;
     isFirebaseReady = false;
   }
@@ -74,16 +76,17 @@ function getIsFirebaseReady() {
 
 function getStorageBucket() {
   if (!isFirebaseReady || !firebaseApp) return null;
-  return firebaseApp.storage().bucket();
+  return require('firebase-admin/storage').getStorage(firebaseApp).bucket();
 }
 
 function getMessaging() {
   if (!isFirebaseReady || !firebaseApp) return null;
-  return firebaseApp.messaging();
+  return messaging(firebaseApp);
 }
 
 module.exports = {
-  admin,
+  // Preserve the existing campaign sender's admin.messaging() contract.
+  admin: { messaging: getMessaging },
   get firebaseApp() {
     return firebaseApp;
   },

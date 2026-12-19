@@ -36,7 +36,6 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@dataconnect/generated": "file:src/dataconnect-generated",
     "@prisma/client": "^6.19.3",
     "@tesseract.js-data/eng": "^1.0.0",
     "bcrypt": "^6.0.0",
@@ -44,7 +43,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.2",
-    "firebase-admin": "^14.5.0",
+    "firebase-admin": "^14.7.0",
     "helmet": "^8.3.0",
     "joi": "^18.3.2",
     "jsonwebtoken": "^9.0.3",
@@ -55,6 +54,7 @@
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
+    "@dataconnect/generated": "file:src/dataconnect-generated",
     "jest": "^30.4.2",
     "nodemon": "^3.1.14",
     "prisma": "^6.19.3",

@@ -82,6 +82,7 @@ describe('Admin CMS Integration Tests (Documents, Testimonials, FAQs)', () => {
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.is_published).toBe(false);
+      expect(res.body.data.access_level).toBe('ADMIN');
       createdDocId = res.body.data.id;
     });
 
@@ -110,6 +111,16 @@ describe('Admin CMS Integration Tests (Documents, Testimonials, FAQs)', () => {
         .send({ document_type: 'BROCHURE', title: 'Marketing test' });
       
       expect(res.status).toBe(403);
+    });
+
+    it('keeps a published document private until an audience is explicitly assigned', async () => {
+      const path = '/api/v1/documents/' + createdDocId;
+      await request(app).patch('/api/v1/admin/documents/' + createdDocId)
+        .set('Authorization', 'Bearer ' + superAdminToken).send({ is_published: true }).expect(200);
+      await request(app).get(path).expect(404);
+      await request(app).get(path + '/download').expect(401);
+      await request(app).patch('/api/v1/admin/documents/' + createdDocId)
+        .set('Authorization', 'Bearer ' + superAdminToken).send({ is_published: false, access_level: 'PUBLIC' }).expect(200);
     });
 
     it('SUPER_ADMIN can publish a document', async () => {

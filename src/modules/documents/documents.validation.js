@@ -125,7 +125,7 @@ const createDocumentSchema = Joi.object({
   product_id: cuidOptional,
   category_id: cuidOptional,
   document_type: Joi.string().valid(...DOCUMENT_TYPES).required(),
-  access_level: Joi.string().valid(...ACCESS_LEVELS).default('PUBLIC'),
+  access_level: Joi.string().valid(...ACCESS_LEVELS).default('ADMIN'),
   is_published: Joi.boolean().default(false),
   title: Joi.string().max(255).required(), // English fallback title initially
 });

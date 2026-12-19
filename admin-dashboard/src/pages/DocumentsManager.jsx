@@ -91,6 +91,7 @@ export default function DocumentsManager() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newType, setNewType] = useState('BROCHURE');
+  const [newAccess, setNewAccess] = useState('ADMIN');
   const [newPublished, setNewPublished] = useState(false);
   const [createSubmitting, setCreateSubmitting] = useState(false);
 
@@ -156,11 +157,13 @@ export default function DocumentsManager() {
       await api.post('/admin/documents', {
         title: newTitle.trim(),
         document_type: newType,
+        access_level: newAccess,
         is_published: newPublished,
       });
       setIsCreateOpen(false);
       setNewTitle('');
       setNewType('BROCHURE');
+      setNewAccess('ADMIN');
       setNewPublished(false);
       fetchDocuments(1);
     } catch (err) {
@@ -307,7 +310,7 @@ export default function DocumentsManager() {
 
                       <td className="px-4 py-3">
                         <span className="inline-block px-2.5 py-0.5 text-xs font-semibold rounded bg-blue-50 text-[#0055b8] border border-blue-200">
-                          {doc.document_type}
+                          {doc.document_type} / {doc.access_level || 'ADMIN'}
                         </span>
                       </td>
 
@@ -425,6 +428,16 @@ export default function DocumentsManager() {
                 </select>
               </div>
 
+              <label className="block text-xs font-bold text-slate-700">
+                Access level
+                <select className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  value={newAccess} onChange={e => setNewAccess(e.target.value)}>
+                  {['ADMIN', 'DEALER', 'DISTRIBUTOR', 'OEM', 'EMPLOYEE', 'PUBLIC'].map(level => (
+                    <option key={level} value={level}>{level}</option>
+                  ))}
+                </select>
+                <span className="font-normal">Keep ADMIN until the audience is approved. PUBLIC allows anonymous access.</span>
+              </label>
               <div className="flex items-center gap-2">
                 <input
                   type="checkbox"

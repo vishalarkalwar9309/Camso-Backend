@@ -11,11 +11,18 @@ Use this supplement with [local development](LOCAL_DEVELOPMENT.md), [Firebase se
 
 ## Release gate
 
-Before upgrading a seven-migration integrated installation, keep public traffic off until all existing documents have been classified. Migration 8 defaults legacy documents to PUBLIC. Move restricted files off public URLs, verify private bucket enforcement, and test denial of old links. Existing external links cannot be revoked by the API.
+Before migration 14, snapshot document IDs, access levels, publication and timestamps in restricted storage. Migration 8 assigned PUBLIC to old records. Migration 14 changes the default to ADMIN and holds PUBLIC rows created at or before migration 8 finished as ADMIN, including any later approvals on those older rows. Newer PUBLIC rows remain unchanged. Earlier API defaults make intent uncertain even for some newer records. Keep traffic off until reviewed. When approval is missing, leave records ADMIN or unpublished. Stop if migration history is missing. Move restricted media off public URLs and verify old-link denial independently.
 
 Compare migration histories with P3 and rehearse upgrades on a staging copy. Back up and verify restore. The new key replaces the old single-column uniqueness constraint. Old search writers using ON CONFLICT(query_text) cannot coexist with the new key. Drain old writers, coordinate the migration and API rollout, and verify counts and history before resuming traffic. The migration has a five-second lock timeout. Do not revert the key over regional rows without an approved reconciliation plan.
 
 Verify production NODE_ENV, explicit ALLOWED_ORIGINS, TLS, secrets, private bucket signing, Firebase delivery, CMS permissions and P4 device acceptance. Package approved builds and these guides for OneDrive only after verification.
+
+### Deployment and rollback
+
+- Use a private staging PostgreSQL 16 database, TLS and a migration-capable direct connection. Run the pinned Prisma CLI in an isolated release job against the verified target. Use migrate status, migrate deploy and migrate status again. Never run seeds in staging or production. The runtime image excludes the CLI.
+- Build with Dockerfile or render.yaml in disposable build workspaces only. The build prunes tooling and edits the build copy of the npm manifest. Keep the original source lockfile for reproducibility. Configure DATABASE_URL, JWT_ACCESS_SECRET and Render secret inputs privately. Set ALLOWED_ORIGINS to comma-separated exact dashboard and web origins. Replace VITE_API_URL with the staging origin plus /api/v1 before building the staging dashboard.
+- Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and the private SUPABASE_STORAGE_BUCKET. Use server-only FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY and FIREBASE_STORAGE_BUCKET for the intended project. Never include these secrets in Flutter, the dashboard or the handover. Validate /api/v1/ready and /api/v1/health separately from real signing, push and device checks.
+- On failure, drain requests and stop writers. Revert to the last compatible API and CMS artifacts with the restrictive database state intact. Keep affected routes disabled if previous software does not enforce it. Prefer a forward fix. For incompatible schema recovery, restore a verified backup into a separate database, reconcile later writes, recheck access and switch only after release-owner approval. Never bulk-restore PUBLIC permissions or blindly reverse the regional search key.
 
 ## Employee and localization operations
 

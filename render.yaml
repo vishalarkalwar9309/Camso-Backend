@@ -4,9 +4,10 @@ services:
     runtime: node
     plan: free
     region: singapore # Aligned with Supabase ap-southeast-1 region
-    buildCommand: npm ci --include=optional && npx prisma generate
+    # Only in Render's disposable build checkout. Keep CLI migrations in a separate release job.
+    buildCommand: npm ci --omit=dev --include=optional && ./node_modules/.bin/prisma generate && npm pkg delete devDependencies && npm prune --omit=dev --offline --ignore-scripts --no-audit
     startCommand: node src/server.js
-    healthCheckPath: /api/v1/health
+    healthCheckPath: /api/v1/ready
     envVars:
       - key: NODE_VERSION
         value: "24"
@@ -31,7 +32,15 @@ services:
       - key: SUPABASE_STORAGE_BUCKET
         value: Camso documents
       - key: ALLOWED_ORIGINS
-        value: "*"
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false
 
   - type: static
     name: camso-admin-dashboard

@@ -140,8 +140,9 @@ describe('Documents Unmigrated Schema & Fail-Closed Security', () => {
       jest.restoreAllMocks();
     });
 
-    it('strictly filters out unmigrated documents with admin or restricted titles from public listing', async () => {
+    it('excludes all unclassified documents even when the title suggests public access', async () => {
       const unmigratedRows = [
+        { id: 'unknown', access_level: 'UNKNOWN', title: 'Public Catalogue', document_type: 'CATALOGUE', files: [] },
         {
           id: 'doc-pub-cat',
           document_type: 'CATALOGUE',
@@ -170,9 +171,7 @@ describe('Documents Unmigrated Schema & Fail-Closed Security', () => {
       const result = await documentsService.listPublishedDocuments({}, { page: 1, pageSize: 20 });
 
       expect(result).toBeDefined();
-      expect(result.documents.length).toBe(1);
-      expect(result.documents[0].id).toBe('doc-pub-cat');
-      expect(result.documents[0].access_level).toBe('PUBLIC');
+      expect(result.documents).toEqual([]);
 
       const adminFound = result.documents.find((d) => d.id === 'doc-adm-secret');
       const dealerFound = result.documents.find((d) => d.id === 'doc-dlr-restricted');

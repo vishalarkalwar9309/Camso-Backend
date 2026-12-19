@@ -335,9 +335,7 @@ const documentsRepository = {
       document_type: data.document_type,
       is_published: data.is_published,
     };
-    if (data.access_level !== undefined) {
-      createData.access_level = data.access_level;
-    }
+    createData.access_level = data.access_level ?? 'ADMIN';
     return prismaClient.document.create({
       data: createData,
     });

@@ -53,7 +53,9 @@ Reviewed the eight local commits from bec7b6e and affected paths. The local revi
 - Fresh PostgreSQL 16 regression passed all 728 tests across 65 suites, zero skipped. After dependency updates, 194 tests across 14 affected suites passed. CMS navigation and request shapes reviewed. No CMS changes or rebuild.
 - Rehearsed the integrated seven-migration history through P3 migration 9 and P2 migration 13 with fixtures. See [findings](FINDINGS_AND_LIMITATIONS.md) for Linux measurements and open gates.
 
-Next actions
-1. Resolve remaining dependency advisories with the owners and verify the production lockfile. Coordinate legacy document classification, private storage and migration cutover with P3.
-2. Avni and Vira should apply the [handoff](API_CONTRACTS.md), test signed media, revocation, regional search, training submissions and image fallback on devices.
-3. Rehearse staging load and backup restoration, then revisit release approval. Keep empty states for unavailable client content.
+## Release preparation from 268c1ad
+
+- Default unclassified documents to ADMIN across validation, persistence, CMS and migration 14. Retire inferred title permissions. Restrict production CORS and use modular Firebase initialization.
+- Updated compatible dependencies and pruned build tools. Packaged npm audit clean. Source and developer risks remain in [findings](FINDINGS_AND_LIMITATIONS.md).
+- Prisma validate and generate passed. Isolated PostgreSQL 16 accepted the upgrade and a fresh 14-migration installation. Focused authorization, storage and SDK tests passed after restoring the legacy 403 response. Final regression passed **730/730 across 65 suites**, zero skipped. CMS production build passed. Node 24 Linux runtime and local Render configuration checked. Reused the earlier recognition measurements.
+- Use [P2 handover](P2_HANDOVER.md) for the release revision and remaining owner checklist. Next steps are isolated team staging, document review, provider verification and device UAT. No deployment, merge or push.

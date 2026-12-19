@@ -39,68 +39,10 @@ function fileMetadata(media, accessLevel) {
 }
 
 function resolveDocumentAccessLevel(doc) {
-  if (doc.access_level) {
-    const explicit = String(doc.access_level).toUpperCase();
-    if (['PUBLIC', 'OEM', 'OEM_PARTNER', 'DEALER', 'DISTRIBUTOR', 'RESTRICTED', 'ADMIN', 'EMPLOYEE'].includes(explicit)) {
-      if (explicit === 'OEM_PARTNER') return 'OEM';
-      return explicit;
-    }
-  }
-
-  const title = (doc.title || '').toLowerCase();
-
-  // 0. Admin & internal confidential documents (FAIL-CLOSED)
-  if (
-    title.includes('admin') ||
-    title.includes('confidential') ||
-    title.includes('management') ||
-    title.includes('internal audit') ||
-    title.includes('restricted-admin')
-  ) {
-    return 'ADMIN';
-  }
-
-  // 1. OEM partner technical documentation & CAD envelope specifications
-  if (title.includes('oem') || title.includes('cad')) {
-    return 'OEM';
-  }
-
-  // 2. Dealer & Distributor commercial warranty & claim processing guides
-  if (
-    title.includes('warranty') &&
-    (title.includes('dealer') || title.includes('distributor') || title.includes('commercial') || title.includes('claim'))
-  ) {
-    return 'DEALER';
-  }
-
-  // 3. Prototypes and internal test specifications
-  if (title.includes('prototype') || title.includes('internal') || title.includes('test-p')) {
-    return 'RESTRICTED';
-  }
-
-  // 4. Product Technical Datasheets and Engineering Application/Maintenance Guides
-  if (
-    title.includes('datasheet') ||
-    title.includes('data sheet') ||
-    title.includes('spec sheet') ||
-    title.includes('application') ||
-    title.includes('maintenance guide') ||
-    (doc.product_id && (title.includes('guide') || title.includes('spec') || title.includes('manual')))
-  ) {
-    return 'PUBLIC';
-  }
-
-  // 5. Standard Public Types
-  if (['CATALOGUE', 'BROCHURE', 'MANUAL'].includes(doc.document_type)) {
-    return 'PUBLIC';
-  }
-
-  // 6. Generic technical guides and bulletins (restricted to business partners: Dealer, Distributor, OEM)
-  if (['TECHNICAL_GUIDE', 'BULLETIN'].includes(doc.document_type)) {
-    return 'RESTRICTED';
-  }
-
-  return 'PUBLIC';
+  // Never infer a public audience from a title, translation or document type.
+  const level = doc.access_level;
+  if (level === 'OEM_PARTNER') return 'OEM';
+  return ['PUBLIC', 'DEALER', 'DISTRIBUTOR', 'OEM', 'EMPLOYEE'].includes(level) ? level : 'ADMIN';
 }
 
 const documentsService = {
@@ -166,14 +108,7 @@ const documentsService = {
       };
     });
 
-    // Show all published documents to mobile users except admin-only documents (Issue 14).
-    // On unmigrated schemas lacking access_level, fail closed strictly to PUBLIC.
-    const visibleDocuments = documents.filter((doc) => {
-      if (!doc.has_db_access_level && doc.access_level !== 'PUBLIC') {
-        return false;
-      }
-      return !['ADMIN', 'EMPLOYEE'].includes(doc.access_level);
-    });
+    const visibleDocuments = documents.filter(doc => !['ADMIN', 'EMPLOYEE'].includes(doc.access_level));
 
     const seenDocIds = new Set();
     const uniqueDocuments = visibleDocuments.filter((doc) => {
@@ -467,6 +402,10 @@ const documentsService = {
       await employee.requireEmployee(actor, req);
     } else if (!isSuperOrContentAdmin) {
       if (accessLevel === 'ADMIN') {
+        // Preserve the legacy technical-file denial without inferring an audience.
+        if (doc.access_level === 'RESTRICTED') {
+          throw ApiError.forbidden('Your account role is not authorized to download technical documentation.');
+        }
         throw ApiError.forbidden('This document is restricted to platform Administrators.');
       }
 

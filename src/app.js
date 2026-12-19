@@ -52,9 +52,7 @@ app.use(helmet({
 const rawOrigins = process.env.ALLOWED_ORIGINS || process.env.CORS_ORIGIN;
 const corsOptions = env.isProduction
   ? {
-      origin: (!rawOrigins || rawOrigins === '*')
-        ? '*'
-        : rawOrigins.split(',').map((o) => o.trim()).filter(Boolean),
+      origin: (rawOrigins || '').split(',').map(o => o.trim()).filter(o => o && o !== '*'),
     }
   : { origin: '*' };
 app.use(cors(corsOptions));

@@ -1,5 +1,9 @@
 # P2 architecture
 
+## Release runtime
+
+Node 24 serves Express behind the configured proxy. Production browser access requires explicit origins. Both Docker and the Render build generate the Prisma 6 client, then prune build-only packages from the disposable build workspace. PostgreSQL migrations run separately from a trusted checkout. The generated Firebase Data Connect client is development-only. Firebase Admin uses modular app, messaging and storage APIs through the shared config adapter. Readiness checks PostgreSQL. Firebase initialization, push delivery and storage policies require separate checks.
+
 ## Employee and translation boundaries
 
 `src/modules/employee` sits ahead of the business-only router. It reuses authGuard for registered users and a live EmployeeEntitlement relation independent of profile and organization roles. The same check gates private document signing. Document metadata, files and contact records remain in Document, DocumentFile, MediaAsset and AppContent.

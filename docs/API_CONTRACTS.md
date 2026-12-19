@@ -20,6 +20,10 @@ In `frontend/lib/repositories/search_repository.dart`, forward the selected coun
 
 Use the document download endpoint even when a bookmark has file metadata. Bookmarks omit storage URLs and hide withdrawn, employee and admin documents. Restricted document details omit storage URLs. Dealer, distributor and OEM download permissions depend on current membership and organization approval. On denial clear cached access.
 
+## Document classification
+
+POST /api/v1/admin/documents defaults to ADMIN and draft. Set access_level intentionally. PUBLIC permits anonymous access. Existing ADMIN, DEALER, DISTRIBUTOR, OEM and EMPLOYEE rules apply. Publication never selects the audience. Review an existing record with GET /api/v1/admin/documents/:id and use PATCH on that path to assign an approved level. Employee material requires a separate private record. A public-looking title or file type confers no access.
+
 ## Employee access
 
 Replace the public `employee-portal` content read in `employee_portal_screen.dart` with the authenticated endpoint below. Never publish internal contacts through that public key.
