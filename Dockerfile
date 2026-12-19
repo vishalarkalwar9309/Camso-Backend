@@ -10,7 +10,8 @@ RUN apk add --no-cache openssl libc6-compat
 COPY package*.json ./
 COPY prisma ./prisma/
 
-RUN npm ci --omit=dev && npx prisma generate
+# Keep Sharp's musl binaries, bundled OCR data and local ZXing WASM in the runtime.
+RUN npm ci --omit=dev --include=optional && npx prisma generate
 
 # Copy source code
 COPY src ./src

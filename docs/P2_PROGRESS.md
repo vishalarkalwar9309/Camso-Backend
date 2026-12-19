@@ -14,7 +14,7 @@ Working branch `codex/p2-search` from Camso-Backend `bec7b6e`. Flutter reference
 | Training phase 1 | MISSING | COMPLETE. Ordered, role-scoped modules, localized lessons, completion and TrainingManager.jsx. |
 | Training phase 2 | MISSING | COMPLETE for private video, server grading and digital certification records. Approved content and live playback verification pending. |
 | Voice normalization | COMPLETE | English whole-size and catalogue identifier normalization in src/modules/search/voice.js. Ambiguous text stays unchanged. |
-| Image-led search | MISSING | `search.routes.js` lacks multipart image search. Confirm permitted recognition method and evaluation samples. |
+| Image-led search | COMPLETE for printed labels and barcodes | POST /search/image uses local pretrained Tesseract and ZXing. Real tyre and visual similarity accuracy unverified. |
 | CMS navigation | PARTIAL | Existing `App.jsx` and `src/components/Sidebar.jsx` under admin-dashboard include translations, assets and training. P3 pages remain. |
 | Production | PARTIAL | Dockerfile, render.yaml, health and readiness routes exist. Release verification BLOCKED pending coordinated migration, environment and UAT. |
 
@@ -40,4 +40,4 @@ Both phases implemented in src/modules/training and the CMS. Prisma validation, 
 
 ## Recognition checkpoint
 
-Voice implemented after 131f9b0. Three suites passed (30 tests). Next: local image search with isolated real OCR evaluation and catalogue matching. No production or shared data changes.
+Voice checkpoint 999f664 passed 30 tests. Local OCR and barcode pipeline passed 43 focused tests including synthetic labels on isolated PostgreSQL. Next: record the recognition commit, document evaluation limits and review new code only.

@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     region: singapore # Aligned with Supabase ap-southeast-1 region
-    buildCommand: npm install && npx prisma generate
+    buildCommand: npm ci --include=optional && npx prisma generate
     startCommand: node src/server.js
     healthCheckPath: /api/v1/health
     envVars:

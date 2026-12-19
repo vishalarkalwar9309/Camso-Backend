@@ -38,6 +38,7 @@
   "dependencies": {
     "@dataconnect/generated": "file:src/dataconnect-generated",
     "@prisma/client": "^6.19.3",
+    "@tesseract.js-data/eng": "^1.0.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -48,7 +49,10 @@
     "joi": "^18.2.3",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.11.0",
-    "multer": "^2.4.0"
+    "multer": "^2.4.0",
+    "sharp": "^0.34.5",
+    "tesseract.js": "^7.0.0",
+    "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
     "jest": "^30.4.2",

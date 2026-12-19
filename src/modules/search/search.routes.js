@@ -22,6 +22,7 @@ const {
 } = require('./search.validation');
 
 const router = Router();
+router.post('/image', require('./image.routes'));
 
 /**
  * Optional authentication middleware for public search.
