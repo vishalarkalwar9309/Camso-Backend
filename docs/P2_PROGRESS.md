@@ -13,7 +13,7 @@ Working branch `codex/p2-search` from Camso-Backend `bec7b6e`. Flutter reference
 | Asset Library API and CMS | MISSING | COMPLETE in src/modules/assets and AssetsManager.jsx. Approved media and live storage UAT pending. |
 | Training phase 1 | MISSING | COMPLETE. Ordered, role-scoped modules, localized lessons, completion and TrainingManager.jsx. |
 | Training phase 2 | MISSING | COMPLETE for private video, server grading and digital certification records. Approved content and live playback verification pending. |
-| Voice normalization | PARTIAL | `search.service.js` trims and collapses spaces. Spoken sizes still need normalization. |
+| Voice normalization | COMPLETE | English whole-size and catalogue identifier normalization in src/modules/search/voice.js. Ambiguous text stays unchanged. |
 | Image-led search | MISSING | `search.routes.js` lacks multipart image search. Confirm permitted recognition method and evaluation samples. |
 | CMS navigation | PARTIAL | Existing `App.jsx` and `src/components/Sidebar.jsx` under admin-dashboard include translations, assets and training. P3 pages remain. |
 | Production | PARTIAL | Dockerfile, render.yaml, health and readiness routes exist. Release verification BLOCKED pending coordinated migration, environment and UAT. |
@@ -37,3 +37,7 @@ Prisma validation, generation, deployment and status passed on disposable Postgr
 ## Training Centre • 19 December 2026
 
 Both phases implemented in src/modules/training and the CMS. Prisma validation, generation and migration 13 verified in isolated PostgreSQL 16. Schema comparison showed only the prior P3 default. Focused tests passed (48 tests across 5 suites). Shared authorization, storage and schema changes warranted full regression (685 passed across 63 suites). Production CMS build and Chrome smoke passed for authoring, quiz configuration, mocked video upload, publication, withdrawal and editing. See [training contracts](API_CONTRACTS.md) and [limitations](FINDINGS_AND_LIMITATIONS.md).
+
+## Recognition checkpoint
+
+Voice implemented after 131f9b0. Three suites passed (30 tests). Next: local image search with isolated real OCR evaluation and catalogue matching. No production or shared data changes.

@@ -43,10 +43,7 @@ function extractSpecFilters(query) {
  * @param {string} raw
  * @returns {string}
  */
-function normalizeQuery(raw) {
-  if (!raw || typeof raw !== 'string') return '';
-  return raw.trim().replace(/\s+/g, ' ');
-}
+const normalizeQuery = require('./voice');
 
 /**
  * Execute product search with 6-tier ranking, query logging, and popular aggregation.
