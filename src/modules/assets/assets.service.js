@@ -7,30 +7,12 @@ const { parsePagination, buildMeta } = require('../../core/utils/pagination');
 const storage = require('../../core/utils/supabaseStorage');
 const media = require('../../core/repositories/mediaAsset.repository');
 const { createAuditLog } = require('../../core/repositories/auditLog.repository');
-const { hasEntitlement } = require('../employee/employee.service');
+const currentRole = require('../../core/services/learnerAccess');
 const { checkVisibility } = require('./assets.validation');
 
 const include = { media_asset: { select: { filename: true, mime_type: true, size_bytes: true, url: true } } };
 const publicLogo = { asset_type: 'LOGO', is_public: true };
 const missing = () => ApiError.notFound('Asset unavailable.');
-
-// Client claims select the kind of account to check, never the audience on their own.
-async function currentRole(req) {
-  const user = req.user;
-  if (!user?.id || user.is_guest || req.headers.authorization?.startsWith('Bearer demo_mode_')) return null;
-  if (user.is_business && user.org_id) {
-    const partner = await db.businessUser.findFirst({
-      where: {
-        id: user.id, role: user.role, status: 'ACTIVE', organization_id: user.org_id,
-        organization: { type: user.role, is_active: true, approval_status: 'APPROVED' },
-      },
-      select: { role: true },
-    });
-    return partner?.role;
-  }
-  if (user.role === 'END_USER' && await hasEntitlement(user.id)) return 'EMPLOYEE';
-  return null;
-}
 
 async function visible(req, logosOnly = false) {
   const role = logosOnly ? null : await currentRole(req);

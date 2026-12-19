@@ -11,11 +11,11 @@ Working branch `codex/p2-search` from Camso-Backend `bec7b6e`. Flutter reference
 | Analytics dashboard | PARTIAL | INTEGRATION_REQUIRED. `admin-dashboard/src/pages/DashboardOverview.jsx` now renders both rankings and uses summary totals. Verify signed-in CMS and Firebase with P4. |
 | Languages and translations CMS | PARTIAL | COMPLETE for app strings, document titles and FAQ text. `src/modules/translations` and `TranslationsManager.jsx` reuse the language registry. Flutter app-string delivery remains separate. |
 | Asset Library API and CMS | MISSING | COMPLETE in src/modules/assets and AssetsManager.jsx. Approved media and live storage UAT pending. |
-| Training phase 1 | MISSING | No module, lesson, progress models, training router or CMS manager in those files. |
-| Training phase 2 | MISSING | No lesson video association, quiz, assessment or certification model and routes. Depends on phase 1. |
+| Training phase 1 | MISSING | COMPLETE. Ordered, role-scoped modules, localized lessons, completion and TrainingManager.jsx. |
+| Training phase 2 | MISSING | COMPLETE for private video, server grading and digital certification records. Approved content and live playback verification pending. |
 | Voice normalization | PARTIAL | `search.service.js` trims and collapses spaces. Spoken sizes still need normalization. |
 | Image-led search | MISSING | `search.routes.js` lacks multipart image search. Confirm permitted recognition method and evaluation samples. |
-| CMS navigation | PARTIAL | Existing `App.jsx` and `src/components/Sidebar.jsx` under admin-dashboard include translations and assets. Training and P3 pages remain. |
+| CMS navigation | PARTIAL | Existing `App.jsx` and `src/components/Sidebar.jsx` under admin-dashboard include translations, assets and training. P3 pages remain. |
 | Production | PARTIAL | Dockerfile, render.yaml, health and readiness routes exist. Release verification BLOCKED pending coordinated migration, environment and UAT. |
 
 ## Verification
@@ -26,10 +26,14 @@ Prisma 6.19.3 validate and generate passed. PostgreSQL 16 accepted migrations 1�
 
 Search and analytics checkpoint `9e9056e`. Migration 11 adds the EMPLOYEE document level and a dedicated entitlement. Prisma validate, generate, deploy and status passed in isolated PostgreSQL 16. Four focused suites passed (68 tests). Full run passed (61 suites, 671 tests, zero skipped). Vite production build passed. Chrome smoke test passed for content-admin login, sidebar navigation, adding an app string, searching and updating it. Signing was mocked. No shared database or production changes.
 
-Next batch: P4 search, employee and localization wiring per [contracts](API_CONTRACTS.md). P2 training around approved content. Keep deployment separate until [release checks](SETUP_GUIDE.md) pass.
+Next batch: P4 search, employee and localization wiring per [contracts](API_CONTRACTS.md). P2 training content approval and playback checks. Keep deployment separate until [release checks](SETUP_GUIDE.md) pass.
 
 ## Asset Library • 19 December 2026
 
 Migration 12 adds MarketingAsset, five categories, audience rules and private file association. Admin CRUD, draft preview, upload, explicit publication, role checks, archived records and audit events are implemented. See [Avni's contracts](API_CONTRACTS.md).
 
 Prisma validation, generation, deployment and status passed on disposable PostgreSQL. Schema comparison found only the existing P3 calculation default. Focused tests passed (40 in 4 suites). One full run passed (677 in 62 suites). Vite production build and Chrome CMS smoke passed for draft creation, role selection, upload, preview, publication, filtering, withdrawal and editing. Storage was mocked. No client files were added.
+
+## Training Centre • 19 December 2026
+
+Both phases implemented in src/modules/training and the CMS. Prisma validation, generation and migration 13 verified in isolated PostgreSQL 16. Schema comparison showed only the prior P3 default. Focused tests passed (48 tests across 5 suites). Shared authorization, storage and schema changes warranted full regression (685 passed across 63 suites). Production CMS build and Chrome smoke passed for authoring, quiz configuration, mocked video upload, publication, withdrawal and editing. See [training contracts](API_CONTRACTS.md) and [limitations](FINDINGS_AND_LIMITATIONS.md).

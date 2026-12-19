@@ -610,6 +610,7 @@ model MarketingAsset {
 }
 
 model MediaAsset {
+  training_video TrainingLesson?
   marketing_asset      MarketingAsset?
   id                   String   @id @default(cuid())
   url                  String   @db.Text
@@ -660,6 +661,7 @@ enum DocumentType {
 }
 
 model Document {
+  training_lessons TrainingLesson[]
   id             String              @id @default(cuid())
   product_id     String?
   category_id    String?
@@ -921,4 +923,107 @@ model UserCalculation {
   @@index([device_id, created_at])
   @@index([calculation_type])
   @@map("user_calculations")
+}
+
+model TrainingModule {
+  id                    String    @id @default(cuid())
+  title                 String    @db.VarChar(200)
+  description           String?
+  sort_order            Int       @default(0)
+  is_published          Boolean   @default(false)
+  allowed_roles         AssetRole[] @default([])
+  passing_percent       Int?
+  allow_retry           Boolean?
+  certification_enabled Boolean   @default(false)
+  certificate_title     String?
+  revision              Int       @default(1)
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+  deleted_at            DateTime?
+  lessons               TrainingLesson[]
+  questions             TrainingQuizQuestion[]
+  submissions           TrainingSubmission[]
+  certifications        TrainingCertification[]
+
+  @@index([is_published, sort_order])
+  @@map("training_modules")
+}
+
+model TrainingLesson {
+  id                   String   @id @default(cuid())
+  module_id            String
+  title                String   @db.VarChar(200)
+  content              String?
+  sort_order           Int      @default(0)
+  is_required          Boolean
+  is_published         Boolean  @default(false)
+  video_media_asset_id String?  @unique
+  document_id          String?
+  deleted_at           DateTime?
+  module               TrainingModule @relation(fields: [module_id], references: [id], onDelete: Restrict)
+  video                MediaAsset? @relation(fields: [video_media_asset_id], references: [id], onDelete: Restrict)
+  document             Document? @relation(fields: [document_id], references: [id], onDelete: Restrict)
+  progress             TrainingProgress[]
+
+  @@index([module_id, sort_order])
+  @@map("training_lessons")
+}
+
+model TrainingProgress {
+  id               String   @id @default(cuid())
+  lesson_id        String
+  learner_key      String
+  revision         Int
+  position_seconds Int      @default(0)
+  completed_at     DateTime?
+  lesson           TrainingLesson @relation(fields: [lesson_id], references: [id], onDelete: Restrict)
+
+  @@unique([lesson_id, learner_key, revision])
+  @@map("training_progress")
+}
+
+model TrainingQuizQuestion {
+  id              String   @id @default(cuid())
+  module_id       String
+  prompt          String
+  options         String[]
+  correct_indices Int[]
+  sort_order      Int      @default(0)
+  deleted_at      DateTime?
+  module          TrainingModule @relation(fields: [module_id], references: [id], onDelete: Restrict)
+
+  @@index([module_id, sort_order])
+  @@map("training_quiz_questions")
+}
+
+model TrainingSubmission {
+  id            String   @id @default(cuid())
+  module_id     String
+  learner_key   String
+  revision      Int
+  request_key   String
+  answers       Json
+  score         Int
+  max_score     Int
+  passed        Boolean
+  submitted_at  DateTime @default(now())
+  module        TrainingModule @relation(fields: [module_id], references: [id], onDelete: Restrict)
+  certification TrainingCertification?
+
+  @@unique([module_id, learner_key, revision, request_key])
+  @@map("training_submissions")
+}
+
+model TrainingCertification {
+  id            String   @id @default(cuid())
+  module_id     String
+  learner_key   String
+  submission_id String   @unique
+  title         String
+  issued_at     DateTime @default(now())
+  module        TrainingModule @relation(fields: [module_id], references: [id], onDelete: Restrict)
+  submission    TrainingSubmission @relation(fields: [submission_id], references: [id], onDelete: Restrict)
+
+  @@unique([module_id, learner_key])
+  @@map("training_certifications")
 }

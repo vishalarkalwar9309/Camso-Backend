@@ -14,7 +14,12 @@ function isLibraryUrl(url) {
   return typeof url === 'string' && /^supabase:\/\/[^/]+\/marketing-assets\/[\w-]+\/[\w.-]+$/.test(url);
 }
 
+function isTrainingUrl(url) {
+  return typeof url === 'string' && /^supabase:\/\/[^/]+\/training-videos\/[\w-]+\/[\w.-]+$/.test(url);
+}
+
 const mediaAssetRepository = {
+  isTrainingUrl,
   isLibraryUrl,
   /**
    * createMediaAsset
@@ -30,7 +35,7 @@ const mediaAssetRepository = {
 
   async findById(id, prismaClient = prisma) {
     const file = await prismaClient.mediaAsset.findUnique({ where: { id: String(id) } });
-    return isLibraryUrl(file?.url) ? null : file;
+    return isLibraryUrl(file?.url) || isTrainingUrl(file?.url) ? null : file;
   },
 };
 

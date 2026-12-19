@@ -31,3 +31,11 @@ Apply migration 20261219180000_asset_library only after the preceding 11 migrati
 Sign in to the CMS with an authorized editor account and open /admin/assets. Create a draft, select its category and audience, save, upload an approved PDF, PNG, JPEG or WebP (50 MB maximum), preview and publish. Verify visibility with an eligible account and an ineligible account. Unpublish before withdrawing a file. Archive retains the private object.
 
 For isolated QA use a fresh schema such as employeeassets1 with the employee test setup above. Include tests/integration/assets.test.js in the focused run. Its fixtures and storage mocks are test-only. Use approved files for staging verification.
+
+## Training operations
+
+Apply 20261219210000_training_centre after migration 12 on the disposable target. For QA use the employee test environment with a fresh schema such as employeetraining1. Include tests/integration/training.test.js in the focused test run. Fixtures use synthetic text and mocked storage.
+
+Open /admin/training with an active content or super admin. Choose approved audiences and module order. Mark each lesson's publication and completion requirements. Supply base text or a private video for every published lesson. Save before uploading MP4 or MOV (50 MB maximum). Only published public reference documents can be linked. Use the language selector for localized text, preserving option order.
+
+To publish graded content configure option keys, passing percentage and retry policy. Certificate issuance is opt-in and requires a certificate title, questions and at least one required lesson. All required lessons must be published for certification. Review before saving changes since each draft revision starts fresh progress and attempt limits. Unpublish to pause access without editing.

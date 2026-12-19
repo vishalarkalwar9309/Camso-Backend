@@ -24,3 +24,10 @@
 - Tests and Chrome smoke verification used simulated private storage. Verify actual private bucket policies, uploads, preview and expiry in staging. The current delivery model is one file per asset. Native presentation, vector and ZIP formats require a separate validation and preview decision.
 - Uploading to storage and committing PostgreSQL are separate operations. Failed database writes may leave private objects. Replaced and archived files are retained. Agree on retention and reconciliation before cleanup. File signatures are checked, but no antivirus scanning is included.
 - Flutter must resolve downloads through the authorized endpoint and avoid falling back to cached URLs on denial. Device verification remains with P4.
+
+## Training handover
+
+- Client lesson content, videos, translations, approved answer keys, audiences, pass thresholds, retry settings and certificate wording remain outstanding. No production training data was seeded.
+- Certification is a database record. No client PDF design, expiry, renewal or external verification policy was supplied. Confirm the one-record-per-module rule and revision behavior before rollout. Existing credentials are retained across edits.
+- Completion records a learner action, not verified playback time. Quiz and assessment are alternate routes to one graded question set. Only exact-match single and multiple choices are supported.
+- Verify private bucket enforcement, playback, seeking and signed-link renewal on devices. QA used simulated uploads and signing. A signing failure leaves video_url null on module detail. Previously signed URLs may remain usable for 60 seconds. Older private video objects are retained after replacement.

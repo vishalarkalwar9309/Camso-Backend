@@ -23,3 +23,9 @@ See [request flow](DATA_FLOW.md) and [setup](SETUP_GUIDE.md).
 AssetsManager uses the authenticated admin router. The public router and admin router share src/modules/assets. MarketingAsset owns audience and publication metadata with an optional unique MediaAsset relation while drafting. Database checks limit public records to logos and require media and an audience at publication.
 
 The service applies a shared visibility query to mobile listings and file resolution. Business roles require a matching active account and active approved organization. Employees use the employee service's current entitlement check. The dedicated marketing-assets/ private storage prefix is excluded from general media lookup, testimonial attachment and document signing.
+
+## Training Centre
+
+TrainingModule owns ordered TrainingLesson and TrainingQuizQuestion rows. TrainingProgress and TrainingSubmission are scoped by server-derived business or user identity and revision. TrainingCertification links to the issuing submission with a unique module and learner pair. All six models are introduced by migration 13. Translation rows use TRAINING_MODULE, TRAINING_LESSON and TRAINING_QUESTION. Localized options preserve source order.
+
+The library and training routes share learnerAccess.js. TrainingManager handles nested authoring and publication. Only the editor endpoints expose answer keys. Learner responses explicitly select safe fields. The training-videos/ prefix is private and excluded from generic media resolution and document signing.

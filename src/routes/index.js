@@ -117,6 +117,8 @@ const adminMediaRoutes = require('../modules/media/media.admin.routes');
 router.use('/admin/media', adminMediaRoutes);
 const assets = require('../modules/assets/assets.routes');
 router.use('/assets', assets.library);
+const training = require('../modules/training/training.routes');
+router.use('/training', training.learner);
 
 // Push Notifications & Campaign Delivery
 const notificationsRoutes = require('../modules/notifications/notifications.routes');
@@ -153,6 +155,7 @@ integratedAdminRouter.use(adminGuard);
 integratedAdminRouter.use(auditContext);
 
 integratedAdminRouter.use('/assets', assets.admin);
+integratedAdminRouter.use('/training', training.admin);
 integratedAdminRouter.use('/translations', require('../modules/translations/translations.routes'));
 integratedAdminRouter.use('/documents', adminDocumentsRoutes);
 // Testimonials expose linked media publicly. Only permit general-purpose uploads.

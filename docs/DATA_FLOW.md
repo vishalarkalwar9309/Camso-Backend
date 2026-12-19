@@ -26,3 +26,10 @@
 2. The database transaction links the MediaAsset and writes the audit record. Edits and replacements reset publication. Preview requests issue short-lived links. Publishing requires an explicit, separately authorized request.
 3. Mobile catalogue and category queries apply access filters before counting and paging. Download repeats authorization before signing. Missing, archived, unpublished and unauthorized IDs return the same 404.
 4. Archiving removes visibility and retains the object for controlled retention. Existing signed links may remain usable for up to 60 seconds.
+
+## Training and certification
+
+1. Admin saves an ordered draft, optionally uploads videos, configures audiences and publishes. Saving content or replacing video creates a new draft revision. Publication toggles alone preserve the revision. Prior progress and submissions remain recorded.
+2. Learner reads recheck eligibility and publication, apply translations and load only that account's progress. Module detail can include temporary signed video links. Explicit completion is separate from resume position.
+3. Module-level PostgreSQL row locking serializes editorial writes, progress and submissions. Assessment validates question membership, option IDs, required lesson completion and the retry policy. Single and multiple selections earn one point per exact match, no partial credit. Passing uses score × 100 >= configured percentage × question count without rounding.
+4. Passing with certification enabled creates one certificate per learner and module in the same transaction as the result. Replays return the saved result. Further passes do not duplicate the credential. Revocation or unpublication hides the module and its certificates. Existing records remain available again if eligibility is restored.

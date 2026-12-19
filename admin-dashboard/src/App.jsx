@@ -40,6 +40,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import DashboardOverview from './pages/DashboardOverview';
 import CatalogueManager from './pages/CatalogueManager';
 import DocumentsManager from './pages/DocumentsManager';
+import TrainingManager from './pages/TrainingManager';
 import AssetsManager from './pages/AssetsManager';
 import TranslationsManager from './pages/TranslationsManager';
 import FaqManager from './pages/FaqManager';
@@ -67,6 +68,7 @@ const TAB_TO_PATH = {
   'overview': '/admin/overview',
   'catalogue': '/admin/catalogue',
   'documents': '/admin/documents',
+  'training': '/admin/training',
   'assets': '/admin/assets',
   'translations': '/admin/translations',
   'faqs': '/admin/faqs',
@@ -90,6 +92,7 @@ const PATH_TO_TAB = {
   '/admin/overview': 'overview',
   '/admin/catalogue': 'catalogue',
   '/admin/documents': 'documents',
+  '/admin/training': 'training',
   '/admin/assets': 'assets',
   '/admin/translations': 'translations',
   '/admin/faqs': 'faqs',
@@ -264,6 +267,8 @@ function MainAppContent() {
         return { title: 'Catalogue & Products Management', subtitle: 'Heavy equipment tires, rubber tracks, dimensions, and specifications' };
       case 'documents':
         return { title: 'Support Documents CMS', subtitle: 'Catalogues, service manuals, warranties, and file version replacements' };
+      case 'training':
+        return { title: 'Training Centre', subtitle: 'Lessons, assessments and certificates' };
       case 'assets':
         return { title: 'Asset Library', subtitle: 'Manage private brand files and public logos' };
       case 'translations':
@@ -310,6 +315,8 @@ function MainAppContent() {
         return role === 'MARKETING' ? <AccessDenied /> : <TranslationsManager />;
       case 'assets':
         return role === 'VIEWER' ? <AccessDenied /> : <AssetsManager />;
+      case 'training':
+        return ['SUPER_ADMIN', 'CONTENT_ADMIN'].includes(role) ? <TrainingManager /> : <AccessDenied />;
       case 'testimonials':
         return <TestimonialsManager />;
       case 'dealers':
