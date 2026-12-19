@@ -24,7 +24,7 @@ async function findProductById(productId) {
  */
 async function findDocumentById(documentId) {
   return prisma.document.findUnique({
-    where: { id: documentId },
+    where: { id: documentId, access_level: { not: 'EMPLOYEE' } },
     select: {
       id: true,
       document_type: true,
@@ -159,7 +159,8 @@ async function findBookmarks({ userId, deviceId, skip = 0, take = 20, sort = 'de
     return { items: [], total: 0 };
   }
 
-  const where = {};
+  const visible = { OR: [{ document_id: null }, { document: { access_level: { not: 'EMPLOYEE' } } }] };
+  const where = { AND: [visible] };
   if (userId) {
     where.OR = [
       { user_id: userId },
@@ -221,7 +222,7 @@ async function findBookmarks({ userId, deviceId, skip = 0, take = 20, sort = 'de
     return { items, total };
   } catch (err) {
     if (err.code === 'P2022' && userId) {
-      const fallbackWhere = { user_id: userId };
+      const fallbackWhere = { user_id: userId, AND: [visible] };
       if (targetType && targetType !== 'ALL') fallbackWhere.target_type = targetType;
       const [items, total] = await Promise.all([
         prisma.bookmark.findMany({ where: fallbackWhere, skip, take, orderBy: { created_at: sort }, include }),

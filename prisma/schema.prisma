@@ -60,6 +60,7 @@ enum SpecType {
 // DEFERRED:
 //   - business_type enum (pending CEAT confirmation of exact values; added in Phase 4)
 model User {
+  employee_entitlement EmployeeEntitlement?
   id                 String    @id @default(cuid())
   email              String?   @unique
   phone              String?   @unique
@@ -595,7 +596,18 @@ model MediaAsset {
 // Content CMS Domain Models (Documents, Testimonials, FAQs, Dealers, Feedback)
 // =============================================================================
 
+// Only managed by super admins. Never inferred from profile data.
+model EmployeeEntitlement {
+  user_id    String   @id
+  enabled    Boolean  @default(false)
+  updated_at DateTime @updatedAt
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("employee_entitlements")
+}
+
 enum DocumentAccessLevel {
+  EMPLOYEE
   PUBLIC
   DEALER
   DISTRIBUTOR

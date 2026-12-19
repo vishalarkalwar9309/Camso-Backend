@@ -63,8 +63,10 @@ async function updateContent(adminId, key, data) {
     action: existing ? 'UPDATE' : 'CREATE',
     entityType: 'APP_CONTENT',
     entityId: updated.key,
-    before: existing,
-    after: updated,
+    // Keep employee contact details out of generic audit payloads.
+    ...(updated.key === 'employee_engineering_contacts'
+      ? { details: { is_active: updated.is_active } }
+      : { before: existing, after: updated }),
   });
 
   return updated;

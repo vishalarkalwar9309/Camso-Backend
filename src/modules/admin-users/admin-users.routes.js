@@ -13,6 +13,7 @@ const requireRole = require('../../core/middleware/requireRole');
 // 1. Admin Users Router — mounted at /api/v1/admin/admin-users
 const adminUsersRouter = Router();
 adminUsersRouter.use(adminGuard);
+adminUsersRouter.use(require('../../core/middleware/trustedAdmin')('SUPER_ADMIN'));
 adminUsersRouter.use(auditContext);
 
 adminUsersRouter.post('/', requireRole('SUPER_ADMIN'), controller.createAdmin);

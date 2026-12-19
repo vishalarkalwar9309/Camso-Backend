@@ -30,10 +30,12 @@ const { parsePagination, buildPaginationMeta } = require('../../core/utils/pagin
 const { getTranslations, getManyTranslations, attachTranslations, attachManyTranslations } = require('../../core/utils/translate');
 const ApiError = require('../../core/utils/ApiError');
 
+const employee = require('../employee/employee.service');
+
 function resolveDocumentAccessLevel(doc) {
   if (doc.access_level) {
     const explicit = String(doc.access_level).toUpperCase();
-    if (['PUBLIC', 'OEM', 'OEM_PARTNER', 'DEALER', 'DISTRIBUTOR', 'RESTRICTED', 'ADMIN'].includes(explicit)) {
+    if (['PUBLIC', 'OEM', 'OEM_PARTNER', 'DEALER', 'DISTRIBUTOR', 'RESTRICTED', 'ADMIN', 'EMPLOYEE'].includes(explicit)) {
       if (explicit === 'OEM_PARTNER') return 'OEM';
       return explicit;
     }
@@ -164,7 +166,7 @@ const documentsService = {
       if (!doc.has_db_access_level && doc.access_level !== 'PUBLIC') {
         return false;
       }
-      return doc.access_level !== 'ADMIN';
+      return !['ADMIN', 'EMPLOYEE'].includes(doc.access_level);
     });
 
     const seenDocIds = new Set();
@@ -218,7 +220,7 @@ const documentsService = {
     const localizedDoc = attachTranslations(doc, translations, lang);
     const accessLevel = resolveDocumentAccessLevel(localizedDoc);
 
-    if (accessLevel === 'ADMIN' && !isSuperOrContentAdmin) {
+    if (doc.access_level === 'EMPLOYEE' || (accessLevel === 'ADMIN' && !isSuperOrContentAdmin)) {
       throw ApiError.notFound('Document not found.');
     }
 
@@ -307,6 +309,10 @@ const documentsService = {
     const existing = await documentsRepository.findAdminDocumentById(id);
     if (!existing) throw ApiError.notFound('Document not found.');
 
+    if (data.access_level && data.access_level !== existing.access_level &&
+        [existing.access_level, data.access_level].includes('EMPLOYEE')) {
+      throw ApiError.badRequest('Use a separate private document for employee material.');
+    }
     const updateData = {};
     if (data.product_id !== undefined) updateData.product_id = data.product_id;
     if (data.category_id !== undefined) updateData.category_id = data.category_id;
@@ -360,6 +366,9 @@ const documentsService = {
     const supabaseConfig = require('../../config/supabase');
     let mediaAsset;
 
+    if (existing.access_level === 'EMPLOYEE' && !supabaseConfig.isSupabaseReady) {
+      throw ApiError.forbidden('Private storage is required for employee files.');
+    }
     if (supabaseConfig.isSupabaseReady) {
       const { uploadFileToSupabase } = require('../../core/utils/supabaseStorage');
       const mediaAssetRepository = require('../../core/repositories/mediaAsset.repository');
@@ -429,7 +438,8 @@ const documentsService = {
     const localizedDoc = attachTranslations(doc, translations, lang);
 
     const accessLevel = resolveDocumentAccessLevel(localizedDoc);
-    const isPublic = accessLevel === 'PUBLIC';
+    const internal = doc.access_level === 'EMPLOYEE';
+    const isPublic = !internal && accessLevel === 'PUBLIC';
 
     // 1. Enforce authentication for non-public documents
     if (!isPublic && (!actor || !actor.id)) {
@@ -447,7 +457,9 @@ const documentsService = {
       throw ApiError.forbidden('Document access permissions cannot be safely established on an unmigrated schema. Access is denied.');
     }
 
-    if (!isSuperOrContentAdmin) {
+    if (internal) {
+      await employee.requireEmployee(actor, req);
+    } else if (!isSuperOrContentAdmin) {
       if (accessLevel === 'ADMIN') {
         throw ApiError.forbidden('This document is restricted to platform Administrators.');
       }
@@ -485,6 +497,9 @@ const documentsService = {
     const files = doc.files || [];
     const targetFile = files.find((f) => f.language_code === lang) || files[0];
     const media = targetFile?.media_asset;
+    if (internal && !employee.privateMedia(media?.url)) {
+      throw ApiError.notFound('Private employee file unavailable.');
+    }
 
     if (!media || !media.url || media.url === 'null' || media.url === 'undefined') {
       throw ApiError.notFound('No downloadable file attached to this document.');
@@ -540,7 +555,7 @@ const documentsService = {
     let downloadUrl = media.url;
     if (media.url && (media.url.startsWith('supabase://') || media.url.startsWith('documents/'))) {
       const { createSignedDownloadUrl } = require('../../core/utils/supabaseStorage');
-      downloadUrl = await createSignedDownloadUrl(media.url, 3600);
+      downloadUrl = await createSignedDownloadUrl(media.url, internal ? 60 : 3600);
     } else if (downloadUrl && downloadUrl.startsWith('/')) {
       const baseUrl = req ? `${req.protocol}://${req.get('host')}` : (process.env.APP_BASE_URL || 'http://localhost:4000');
       downloadUrl = `${baseUrl}${downloadUrl}`;

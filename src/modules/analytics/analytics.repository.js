@@ -87,6 +87,7 @@ async function getTotalDocumentDownloads(prismaClient = prisma) {
  */
 async function getTopDownloadedDocuments(limit = 5, prismaClient = prisma) {
   return prismaClient.document.findMany({
+    where: { access_level: { not: 'EMPLOYEE' } },
     take: limit,
     orderBy: {
       download_count: 'desc',

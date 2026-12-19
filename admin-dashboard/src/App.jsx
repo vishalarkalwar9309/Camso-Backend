@@ -40,6 +40,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import DashboardOverview from './pages/DashboardOverview';
 import CatalogueManager from './pages/CatalogueManager';
 import DocumentsManager from './pages/DocumentsManager';
+import TranslationsManager from './pages/TranslationsManager';
 import FaqManager from './pages/FaqManager';
 import TestimonialsManager from './pages/TestimonialsManager';
 import DealersManager from './pages/DealersManager';
@@ -65,6 +66,7 @@ const TAB_TO_PATH = {
   'overview': '/admin/overview',
   'catalogue': '/admin/catalogue',
   'documents': '/admin/documents',
+  'translations': '/admin/translations',
   'faqs': '/admin/faqs',
   'testimonials': '/admin/testimonials',
   'dealers': '/admin/dealers',
@@ -86,6 +88,7 @@ const PATH_TO_TAB = {
   '/admin/overview': 'overview',
   '/admin/catalogue': 'catalogue',
   '/admin/documents': 'documents',
+  '/admin/translations': 'translations',
   '/admin/faqs': 'faqs',
   '/admin/testimonials': 'testimonials',
   '/admin/dealers': 'dealers',
@@ -258,6 +261,8 @@ function MainAppContent() {
         return { title: 'Catalogue & Products Management', subtitle: 'Heavy equipment tires, rubber tracks, dimensions, and specifications' };
       case 'documents':
         return { title: 'Support Documents CMS', subtitle: 'Catalogues, service manuals, warranties, and file version replacements' };
+      case 'translations':
+        return { title: 'Translations', subtitle: 'Manage app strings and localized content' };
       case 'faqs':
         return { title: 'Frequently Asked Questions CMS', subtitle: 'Customer support knowledge base, categories, and answers' };
       case 'testimonials':
@@ -296,6 +301,8 @@ function MainAppContent() {
         return <DocumentsManager />;
       case 'faqs':
         return <FaqManager />;
+      case 'translations':
+        return role === 'MARKETING' ? <AccessDenied /> : <TranslationsManager />;
       case 'testimonials':
         return <TestimonialsManager />;
       case 'dealers':

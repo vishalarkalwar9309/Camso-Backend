@@ -15,6 +15,7 @@ const prisma = require('../../config/database');
  * @returns {Promise<import('@prisma/client').AppContent | null>}
  */
 async function findActiveContentByKey(key) {
+  if (key.toLowerCase() === 'employee_engineering_contacts') return null;
   return prisma.appContent.findFirst({
     where: { key: key.toLowerCase(), is_active: true },
   });
@@ -27,7 +28,7 @@ async function findActiveContentByKey(key) {
  */
 async function findAllActiveContent() {
   return prisma.appContent.findMany({
-    where: { is_active: true },
+    where: { is_active: true, key: { not: 'employee_engineering_contacts' } },
     orderBy: { key: 'asc' },
   });
 }

@@ -19,6 +19,12 @@ const {
 const router = Router();
 
 router.use(adminGuard);
+const trustedAdmin = require('../../core/middleware/trustedAdmin');
+const { CONTACT_KEY } = require('../employee/employee.service');
+router.param('key', (req, res, next, key) => {
+  if (key.trim().toLowerCase() !== CONTACT_KEY) return next();
+  return trustedAdmin('CONTENT_ADMIN', 'SUPER_ADMIN')(req, res, next);
+});
 
 // GET /api/v1/admin/content/:key — view content/settings by key (includes inactive)
 router.get(

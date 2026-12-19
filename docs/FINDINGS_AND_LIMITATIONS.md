@@ -11,7 +11,9 @@
 
 - Existing Flutter and API processes remain on their original code. The P2 build was tested through Express and isolated PostgreSQL. Live Flutter and authenticated dashboard checks against this branch remain with P4.
 - CMS and search need approved product attributes. Empty facets are valid. No client content, formulas, training materials or recognition datasets were manufactured.
-- Non-production demo token handling in tokenService.js is unsuitable for production authorization. A self-selected employee persona must never grant restricted access. Confirm the trusted identity source with P4.
+- Employee status comes only from a super-admin decision after independent staff verification. Business organization approval is a different trust boundary. No HR directory integration or approval UI is included. Demo identities cannot manage employees, admin accounts, documents, employee contacts or translations.
+- Revocation blocks new portal reads and signing requests. A previously signed link can remain usable for 60 seconds. Downloads already saved on a device cannot be recalled. Verify a private Supabase bucket in staging. Do not place employee files on public storage.
+- The editor supports APP_STRING.value, DOCUMENT.title and FAQ.question/answer. It intentionally rejects structural fields. New UI keys still require a vetted mobile delivery mechanism. Keep administrator tokens and admin routes out of Flutter.
 - The baseline migration diff also reports an unrelated default on user_calculations.updated_at. Excluded from this migration. Review with P3.
 - The initial QA run exposed missing admin fixtures and a document test relying on unrelated seed rows. Fresh isolated seeds and explicit fixture assertions resolved those failures. Only the repository test fixtures were used for validation.
 - Production rollout, real media downloads, push delivery, device UAT and final OneDrive packaging remain outstanding. See [setup](SETUP_GUIDE.md) and [progress](P2_PROGRESS.md).

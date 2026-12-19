@@ -17,3 +17,35 @@ Send one of `country` or `region` on both text searches and popular reads. Two l
 ## Flutter work at f19a413
 
 In `frontend/lib/repositories/search_repository.dart`, forward the selected country on searches as well as popularity. Send single equipment and application selections to the server before pagination. Existing single vehicle and industry spec keys are accepted. Multi-select remains client-side. Clear the local cache on a successful empty history response. Use a real guest or account token for history. Test with two accounts sharing one device and compare global versus two country counts.
+
+## Employee access
+
+All examples use placeholders. Send a real Bearer token. A profile selection never grants approval.
+
+- PUT `/admin/employee-entitlements/:userId` (active SUPER_ADMIN only). Use the registered User ID, not a BusinessUser ID. Send `{"enabled":true}` to approve or `{"enabled":false}` to revoke. Example response data is `{"user_id":"<id>","enabled":true,"updated_at":"<timestamp>"}`. Each change records EMPLOYEE_ENTITLEMENT / STATUS_CHANGE.
+- GET `/business/employee/portal?lang=fr` uses the registered account token. Default language is en. The empty response is `{"success":true,"data":{"documents":[],"engineering_contacts":[]}}`. A populated data object follows this shape.
+
+```json
+{
+  "documents": [{
+    "id": "<id>", "title": "<localized title>", "document_type": "MANUAL",
+    "download_url": "/api/v1/documents/<id>/download?lang=fr"
+  }],
+  "engineering_contacts": [{"name": "<name>", "department": "<department>", "email": "<email>", "phone": "<phone>"}]
+}
+```
+
+Avni should allow null titles and download_url, optional contact fields and empty arrays. Resolve the relative link against the API origin without duplicating /api/v1. Send the same Bearer token to GET the download endpoint. Open the returned data.download_url without forwarding the API token to storage. Do not persist signed URLs. On 401 refresh the session, on 403 clear internal views and on 404 show file unavailable. Employee documents are excluded from public detail, library and bookmarks.
+
+## Translation CMS
+
+- GET `/admin/languages` supplies the existing registry. GET `/admin/translations?language_code=fr&q=<key>&page=1&pageSize=30` returns data as a list plus meta with page, pageSize, total and totalPages. Maximum page size 100. SUPER_ADMIN, CONTENT_ADMIN and VIEWER can read.
+- PUT `/admin/translations` accepts a single record from SUPER_ADMIN or CONTENT_ADMIN. Example body follows. Success returns 200 with that record plus id in data. The same tuple updates the existing value.
+
+```json
+{"language_code":"fr","entity_type":"APP_STRING","entity_id":"<app-key>","field":"value","value":"<approved text>"}
+```
+
+Use a registered two-letter code and a nonempty translation of up to 10,000 characters. APP_STRING keys start with a letter, digit or underscore and also allow periods, colons and hyphens. DOCUMENT accepts title and FAQ accepts question or answer with an existing entity ID. Invalid input returns 400, missing target 404, unauthorized session 401 or insufficient privileges 403.
+
+Avni should use public /languages and localized content endpoints, never /admin/translations in Flutter. Align APP_STRING keys with AppStrings and agree on a public, active-language-only delivery contract before enabling remote overrides.

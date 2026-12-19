@@ -7,6 +7,7 @@ const documentsController = require('./documents.controller');
 const { upload } = require('../../core/utils/mediaUpload');
 
 const router = express.Router();
+router.use(require('../../core/middleware/trustedAdmin')('SUPER_ADMIN', 'CONTENT_ADMIN', 'VIEWER'));
 
 // GET /api/v1/admin/documents
 router.get('/', requireRole('VIEWER', 'CONTENT_ADMIN', 'SUPER_ADMIN'), asyncHandler(documentsController.adminList));

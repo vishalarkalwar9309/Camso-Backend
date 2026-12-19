@@ -1,4 +1,18 @@
-# Search and analytics flow
+# P2 data flow
+
+## Employee access
+
+1. A super admin verifies identity outside the app and sets the registered user entitlement. The decision and STATUS_CHANGE audit event commit together.
+2. Portal requests verify the user token, active account, non-guest status and live approval. The API joins published EMPLOYEE metadata with localized titles and projects contacts from the active private AppContent key. No storage path is returned.
+3. The download URL points back to the API. Each request rechecks access before requesting a 60-second signed URL. Public document detail, listings, bookmarks and public content exclude internal records. Revocation takes effect on the next request even with the same JWT.
+
+## Translation editing
+
+1. The CMS reads registered languages, then searches paginated translations by locale and key.
+2. Authenticated editors submit a single permitted text field. The server checks the language and target, upserts the unique entity/field/language tuple, and logs CREATE or UPDATE without the translated text.
+3. The CMS reloads the selected locale. Existing document and FAQ endpoints resolve localized fields through the shared translation utility. APP_STRING rows await mobile delivery.
+
+## Search and analytics flow
 
 1. Flutter requests options. Active products in active categories supply model, equipment, application and industry values via specifications and the two product arrays. Blank values and duplicates are excluded.
 2. Express validates the query with Joi. The service normalizes whitespace and builds filters. PostgreSQL applies the same predicates to count and page queries. Prisma hydrates the ordered product IDs with specifications, category and images.

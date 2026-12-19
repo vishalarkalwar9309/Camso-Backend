@@ -109,6 +109,7 @@ router.use('/admin/system-health', systemHealthRoutes);
 const businessAuthRoutes = require('../modules/business-auth/business-auth.routes');
 const businessPortalRoutes = require('../modules/business/business.routes');
 router.use('/business-auth', businessAuthRoutes);
+router.use(require('../modules/employee/employee.routes'));
 router.use('/business', businessPortalRoutes);
 
 // Media Assets & File Uploads
@@ -149,6 +150,7 @@ const integratedAdminRouter = Router();
 integratedAdminRouter.use(adminGuard);
 integratedAdminRouter.use(auditContext);
 
+integratedAdminRouter.use('/translations', require('../modules/translations/translations.routes'));
 integratedAdminRouter.use('/documents', adminDocumentsRoutes);
 integratedAdminRouter.use('/testimonials', adminTestimonialsRoutes);
 integratedAdminRouter.use('/faqs', adminFaqsRoutes);

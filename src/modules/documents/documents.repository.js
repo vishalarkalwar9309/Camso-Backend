@@ -53,13 +53,13 @@ const documentsRepository = {
   async findPublishedDocuments(filters, pagination, prismaClient = prisma) {
     const where = {
       is_published: true,
-      access_level: { not: 'ADMIN' },
+      access_level: { notIn: ['ADMIN', 'EMPLOYEE'] },
     };
 
     if (filters.product_id) where.product_id = filters.product_id;
     if (filters.category_id) where.category_id = filters.category_id;
     if (filters.document_type) where.document_type = filters.document_type;
-    if (filters.access_level) where.access_level = filters.access_level;
+    if (filters.access_level) where.AND = { access_level: filters.access_level };
 
     const { orderBy } = parseSort(pagination.sort, ALLOWED_SORT_FIELDS, 'created_at', 'desc');
 

@@ -119,7 +119,7 @@ function validateDetailParams(params, query) {
   return { id: paramsResult.value.id, lang: queryResult.value.lang };
 }
 
-const ACCESS_LEVELS = ['PUBLIC', 'DEALER', 'DISTRIBUTOR', 'OEM', 'ADMIN'];
+const ACCESS_LEVELS = ['PUBLIC', 'DEALER', 'DISTRIBUTOR', 'OEM', 'ADMIN', 'EMPLOYEE'];
 
 const createDocumentSchema = Joi.object({
   product_id: cuidOptional,

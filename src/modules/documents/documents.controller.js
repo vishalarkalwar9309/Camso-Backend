@@ -114,6 +114,7 @@ const documentsController = {
       }
     }
 
+    res.set('Cache-Control', 'private, no-store');
     const downloadData = await documentsService.downloadDocument(id, lang, actor, req);
 
     return ApiResponse.success(res, downloadData);

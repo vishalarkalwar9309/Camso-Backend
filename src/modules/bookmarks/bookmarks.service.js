@@ -19,7 +19,8 @@ async function addBookmark(userPrincipal, payload) {
 
   const resolvedTargetType = (target_type || 'PRODUCT').toUpperCase();
   let resolvedProductId = product_id || null;
-  let resolvedDocumentId = document_id || null;
+  // Never attach an unvalidated document to a product or testimonial bookmark.
+  let resolvedDocumentId = resolvedTargetType === 'DOCUMENT' ? document_id || null : null;
   let resolvedTestimonialId = testimonial_id || null;
 
   if (target_id) {
