@@ -23,3 +23,11 @@ Verify production NODE_ENV, explicit ALLOWED_ORIGINS, TLS, secrets, private buck
 4. PUT /api/v1/admin/content/employee_engineering_contacts with content.contacts as an array of objects containing name and optionally department, email and phone. Explicitly set is_active false while drafting and true only for approved contacts.
 5. Open /admin/translations in the CMS. Register additional languages via the existing admin language API. Choose a language, search for the key and edit it or add a translation using the same key in a different language. VIEWER is read-only.
 6. To reproduce the new integration tests, use the disposable camso_p2_test database on 127.0.0.1 with a **fresh** URL schema parameter such as ?schema=employeeqa1 before migration and seeding. Use the same temporary demo credentials for the whole run. Run npm test -- --runInBand --runTestsByPath tests/integration/employeeTranslations.test.js tests/integration/documentAccessSecurity.test.js tests/integration/adminCms.test.js tests/integration/bookmarks_analytics.test.js, then run the full suite. The employee tests intentionally skip outside this isolated naming convention and leave fixtures in that disposable schema.
+
+## Asset Library verification and operation
+
+Apply migration 20261219180000_asset_library only after the preceding 11 migrations. Verify that the Supabase bucket is private and the server can upload and sign under marketing-assets/. Use the existing server-only storage configuration. No public Firebase or local file fallback is used.
+
+Sign in to the CMS with an authorized editor account and open /admin/assets. Create a draft, select its category and audience, save, upload an approved PDF, PNG, JPEG or WebP (50 MB maximum), preview and publish. Verify visibility with an eligible account and an ineligible account. Unpublish before withdrawing a file. Archive retains the private object.
+
+For isolated QA use a fresh schema such as employeeassets1 with the employee test setup above. Include tests/integration/assets.test.js in the focused run. Its fixtures and storage mocks are test-only. Use approved files for staging verification.

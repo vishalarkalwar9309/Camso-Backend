@@ -9,7 +9,13 @@
 
 const { prisma } = require('../../config/database');
 
+// The library owns these objects even after replacement or archival.
+function isLibraryUrl(url) {
+  return typeof url === 'string' && /^supabase:\/\/[^/]+\/marketing-assets\/[\w-]+\/[\w.-]+$/.test(url);
+}
+
 const mediaAssetRepository = {
+  isLibraryUrl,
   /**
    * createMediaAsset
    * Inserts one media asset metadata record into media_assets.
@@ -23,7 +29,8 @@ const mediaAssetRepository = {
   },
 
   async findById(id, prismaClient = prisma) {
-    return prismaClient.mediaAsset.findUnique({ where: { id: String(id) } });
+    const file = await prismaClient.mediaAsset.findUnique({ where: { id: String(id) } });
+    return isLibraryUrl(file?.url) ? null : file;
   },
 };
 

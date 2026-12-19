@@ -576,7 +576,41 @@ model Translation {
   @@map("translations")
 }
 
+enum AssetType {
+  LOGO
+  MARKETING_ASSET
+  CAMPAIGN_MATERIAL
+  LAUNCH_KIT
+  SALES_PRESENTATION
+}
+
+enum AssetRole {
+  DEALER
+  DISTRIBUTOR
+  OEM_PARTNER
+  EMPLOYEE
+}
+
+model MarketingAsset {
+  id             String      @id @default(cuid())
+  title          String      @db.VarChar(160)
+  description    String?
+  asset_type     AssetType
+  is_public      Boolean     @default(false)
+  allowed_roles  AssetRole[] @default([])
+  is_published   Boolean     @default(false)
+  media_asset_id String?     @unique
+  media_asset    MediaAsset? @relation(fields: [media_asset_id], references: [id], onDelete: Restrict)
+  created_at     DateTime    @default(now())
+  updated_at     DateTime    @updatedAt
+  deleted_at     DateTime?
+
+  @@index([is_published, asset_type])
+  @@map("marketing_assets")
+}
+
 model MediaAsset {
+  marketing_asset      MarketingAsset?
   id                   String   @id @default(cuid())
   url                  String   @db.Text
   filename             String   @db.VarChar(255)

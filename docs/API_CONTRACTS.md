@@ -49,3 +49,32 @@ Avni should allow null titles and download_url, optional contact fields and empt
 Use a registered two-letter code and a nonempty translation of up to 10,000 characters. APP_STRING keys start with a letter, digit or underscore and also allow periods, colons and hyphens. DOCUMENT accepts title and FAQ accepts question or answer with an existing entity ID. Invalid input returns 400, missing target 404, unauthorized session 401 or insufficient privileges 403.
 
 Avni should use public /languages and localized content endpoints, never /admin/translations in Flutter. Align APP_STRING keys with AppStrings and agree on a public, active-language-only delivery contract before enabling remote overrides.
+
+## Asset Library • Avni
+
+Use /api/v1 as the base. Lists return {success:true, data:[...], meta:{page,pageSize,total,totalPages}}. No storage path, media ID, signed URL or role list is returned in mobile metadata.
+
+| GET | Access |
+|---|---|
+| /assets/logos | Published public logos only. No token required. |
+| /assets | Public logos plus records allowed for the current authenticated business or employee account. Without a token only public logos are listed. |
+| /assets/:id/download | Rechecks the same permissions. Returns data.download_url, expires_in (60 seconds), file_name, mime_type and file_size_bytes. |
+
+Pass q (title/description), page (default 1), pageSize (default 20, maximum 100) and category. Flutter keys LOGOS, MARKETING, CAMPAIGN, LAUNCH_KIT and PRESENTATION map to LOGO, MARKETING_ASSET, CAMPAIGN_MATERIAL, LAUNCH_KIT and SALES_PRESENTATION respectively. Canonical names also work.
+
+Example list item with placeholders:
+
+```json
+{"id":"<id>","title":"<approved title>","description":null,"asset_type":"LOGO","category":"LOGO","is_public":true,"updated_at":"<timestamp>","file_name":"<filename>","file_size_bytes":123,"mime_type":"image/png","format":"PNG","is_authorized":true,"download_url":"/api/v1/assets/<id>/download"}
+```
+
+The list's download_url is an API path. Resolve it against the API origin, send the account token to the API only and open the resulting signed URL without authorization headers. Request a fresh URL after expiry. Treat 404 as unavailable (including withdrawal or denied access). Remove Flutter's direct URL fallback on denial and avoid the public AppContent fallback for library content. Refresh account-specific lists on login/logout. Use empty states when no approved media exists.
+
+### CMS contracts
+
+Signed SUPER_ADMIN, CONTENT_ADMIN or MARKETING only. All routes below use /admin/assets.
+
+- GET collection supports the same filters plus drafts. GET /:id returns metadata. Both include allowed_roles and is_published.
+- POST creates a draft (201). Supply title, asset_type, optional description, is_public and allowed_roles. PATCH /:id edits those fields and returns to draft. Public visibility is limited to logos with no role list. Restricted audiences are DEALER, DISTRIBUTOR, OEM_PARTNER and EMPLOYEE.
+- POST /:id/upload accepts multipart file, replacing the current attachment and unpublishing. GET /:id/preview signs a draft or published attachment for editorial review.
+- PATCH /:id with only {"is_published":true} publishes after file and audience validation. Use false to unpublish. DELETE /:id archives the record. A 409 indicates a concurrent mutation. Reload before retrying.

@@ -497,6 +497,9 @@ const documentsService = {
     const files = doc.files || [];
     const targetFile = files.find((f) => f.language_code === lang) || files[0];
     const media = targetFile?.media_asset;
+    if (require('../../core/repositories/mediaAsset.repository').isLibraryUrl(media?.url)) {
+      throw ApiError.notFound('Document file unavailable.');
+    }
     if (internal && !employee.privateMedia(media?.url)) {
       throw ApiError.notFound('Private employee file unavailable.');
     }

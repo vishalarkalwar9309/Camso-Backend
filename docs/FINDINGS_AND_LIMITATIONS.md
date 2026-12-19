@@ -17,3 +17,10 @@
 - The baseline migration diff also reports an unrelated default on user_calculations.updated_at. Excluded from this migration. Review with P3.
 - The initial QA run exposed missing admin fixtures and a document test relying on unrelated seed rows. Fresh isolated seeds and explicit fixture assertions resolved those failures. Only the repository test fixtures were used for validation.
 - Production rollout, real media downloads, push delivery, device UAT and final OneDrive packaging remain outstanding. See [setup](SETUP_GUIDE.md) and [progress](P2_PROGRESS.md).
+
+## Asset Library release checks
+
+- Client-approved logo files, marketing material, campaigns, launch kits, presentations and audience assignments are pending. No marketing content was seeded.
+- Tests and Chrome smoke verification used simulated private storage. Verify actual private bucket policies, uploads, preview and expiry in staging. The current delivery model is one file per asset. Native presentation, vector and ZIP formats require a separate validation and preview decision.
+- Uploading to storage and committing PostgreSQL are separate operations. Failed database writes may leave private objects. Replaced and archived files are retained. Agree on retention and reconciliation before cleanup. File signatures are checked, but no antivirus scanning is included.
+- Flutter must resolve downloads through the authorized endpoint and avoid falling back to cached URLs on denial. Device verification remains with P4.

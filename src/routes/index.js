@@ -115,6 +115,8 @@ router.use('/business', businessPortalRoutes);
 // Media Assets & File Uploads
 const adminMediaRoutes = require('../modules/media/media.admin.routes');
 router.use('/admin/media', adminMediaRoutes);
+const assets = require('../modules/assets/assets.routes');
+router.use('/assets', assets.library);
 
 // Push Notifications & Campaign Delivery
 const notificationsRoutes = require('../modules/notifications/notifications.routes');
@@ -150,9 +152,18 @@ const integratedAdminRouter = Router();
 integratedAdminRouter.use(adminGuard);
 integratedAdminRouter.use(auditContext);
 
+integratedAdminRouter.use('/assets', assets.admin);
 integratedAdminRouter.use('/translations', require('../modules/translations/translations.routes'));
 integratedAdminRouter.use('/documents', adminDocumentsRoutes);
-integratedAdminRouter.use('/testimonials', adminTestimonialsRoutes);
+// Testimonials expose linked media publicly. Only permit general-purpose uploads.
+integratedAdminRouter.use('/testimonials', async (req, res, next) => {
+  const id = req.body?.media_asset_id;
+  if (typeof id === 'string' && id.trim() &&
+      !await require('../core/repositories/mediaAsset.repository').findById(id.trim())) {
+    return next(require('../core/utils/ApiError').notFound('Media unavailable.'));
+  }
+  next();
+}, adminTestimonialsRoutes);
 integratedAdminRouter.use('/faqs', adminFaqsRoutes);
 integratedAdminRouter.use('/dealers', adminDealersRoutes);
 integratedAdminRouter.use('/feedback', adminFeedbackRoutes);

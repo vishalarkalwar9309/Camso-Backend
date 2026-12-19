@@ -40,6 +40,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import DashboardOverview from './pages/DashboardOverview';
 import CatalogueManager from './pages/CatalogueManager';
 import DocumentsManager from './pages/DocumentsManager';
+import AssetsManager from './pages/AssetsManager';
 import TranslationsManager from './pages/TranslationsManager';
 import FaqManager from './pages/FaqManager';
 import TestimonialsManager from './pages/TestimonialsManager';
@@ -66,6 +67,7 @@ const TAB_TO_PATH = {
   'overview': '/admin/overview',
   'catalogue': '/admin/catalogue',
   'documents': '/admin/documents',
+  'assets': '/admin/assets',
   'translations': '/admin/translations',
   'faqs': '/admin/faqs',
   'testimonials': '/admin/testimonials',
@@ -88,6 +90,7 @@ const PATH_TO_TAB = {
   '/admin/overview': 'overview',
   '/admin/catalogue': 'catalogue',
   '/admin/documents': 'documents',
+  '/admin/assets': 'assets',
   '/admin/translations': 'translations',
   '/admin/faqs': 'faqs',
   '/admin/testimonials': 'testimonials',
@@ -261,6 +264,8 @@ function MainAppContent() {
         return { title: 'Catalogue & Products Management', subtitle: 'Heavy equipment tires, rubber tracks, dimensions, and specifications' };
       case 'documents':
         return { title: 'Support Documents CMS', subtitle: 'Catalogues, service manuals, warranties, and file version replacements' };
+      case 'assets':
+        return { title: 'Asset Library', subtitle: 'Manage private brand files and public logos' };
       case 'translations':
         return { title: 'Translations', subtitle: 'Manage app strings and localized content' };
       case 'faqs':
@@ -303,6 +308,8 @@ function MainAppContent() {
         return <FaqManager />;
       case 'translations':
         return role === 'MARKETING' ? <AccessDenied /> : <TranslationsManager />;
+      case 'assets':
+        return role === 'VIEWER' ? <AccessDenied /> : <AssetsManager />;
       case 'testimonials':
         return <TestimonialsManager />;
       case 'dealers':

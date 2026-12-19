@@ -14,11 +14,15 @@ async function requireEmployee(actor, req) {
       req.headers.authorization.slice(7).trim().startsWith('demo_mode_')) {
     throw ApiError.forbidden('An approved employee account is required.');
   }
-  const entitled = await prisma.employeeEntitlement.findFirst({
-    where: { user_id: actor.id, enabled: true, user: { is_active: true, is_guest: false } },
+  if (!await hasEntitlement(actor.id)) throw ApiError.forbidden('Employee access is not enabled.');
+}
+
+async function hasEntitlement(userId) {
+  if (!userId) return false;
+  return Boolean(await prisma.employeeEntitlement.findFirst({
+    where: { user_id: userId, enabled: true, user: { is_active: true, is_guest: false } },
     select: { user_id: true },
-  });
-  if (!entitled) throw ApiError.forbidden('Employee access is not enabled.');
+  }));
 }
 
 async function setEntitlement(userId, enabled, admin) {
@@ -75,4 +79,4 @@ function privateMedia(url) {
   return typeof url === 'string' && (url.startsWith('supabase://') || url.startsWith('documents/'));
 }
 
-module.exports = { CONTACT_KEY, requireEmployee, setEntitlement, portal, privateMedia };
+module.exports = { CONTACT_KEY, requireEmployee, hasEntitlement, setEntitlement, portal, privateMedia };

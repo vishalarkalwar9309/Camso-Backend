@@ -19,3 +19,10 @@
 3. For nonempty text, the service waits for history and popularity writes. Each regional search increments that country and GLOBAL in one upsert. A global search increments only GLOBAL. Metrics errors are logged without failing product discovery. The log and aggregate writes can fail independently.
 4. Recent reads group by term for the JWT subject. Clearing removes user, business and device associations on matching SearchLog rows. Counts remain. This operation does not erase separate activity events or local Flutter preferences.
 5. The CMS requests `/admin/analytics/catalogue`. Summary totals populate cards, global search terms and product bookmark counts populate the ranked lists. See [contracts](API_CONTRACTS.md).
+
+## Asset publication and download
+
+1. An editor saves a draft. File upload passes through the existing in-memory upload middleware and format checks. Supabase stores the object under a unique marketing-assets/ subdirectory.
+2. The database transaction links the MediaAsset and writes the audit record. Edits and replacements reset publication. Preview requests issue short-lived links. Publishing requires an explicit, separately authorized request.
+3. Mobile catalogue and category queries apply access filters before counting and paging. Download repeats authorization before signing. Missing, archived, unpublished and unauthorized IDs return the same 404.
+4. Archiving removes visibility and retains the object for controlled retention. Existing signed links may remain usable for up to 60 seconds.
