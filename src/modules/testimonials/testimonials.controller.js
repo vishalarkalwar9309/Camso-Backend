@@ -53,6 +53,10 @@ const testimonialsController = {
 
     return ApiResponse.paginated(res, testimonials, pagination);
   },
+  async getById(req, res) {
+    const testimonial = await testimonialsService.getPublishedTestimonialById(req.params.id);
+    return ApiResponse.sendSuccess(res, testimonial, 200);
+  },
   async adminList(req, res) {
     const validatedQuery = require('./testimonials.validation').validateListQuery(req.query);
     const { product_id, story_type } = validatedQuery;

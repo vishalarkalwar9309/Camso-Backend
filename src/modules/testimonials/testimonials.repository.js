@@ -89,6 +89,32 @@ const testimonialsRepository = {
       }),
     ]);
   },
+  async findPublishedTestimonialById(id, prismaClient = prisma) {
+    return prismaClient.testimonial.findFirst({
+      where: { id: String(id), is_published: true },
+      select: {
+        id: true,
+        product_id: true,
+        customer_name: true,
+        region: true,
+        story_type: true,
+        content: true,
+        media_asset_id: true,
+        created_at: true,
+        updated_at: true,
+        media_asset: {
+          select: {
+            id: true,
+            url: true,
+            filename: true,
+            mime_type: true,
+            size_bytes: true,
+          },
+        },
+      },
+    });
+  },
+
   async findAdminTestimonials(filters, pagination, prismaClient = prisma) {
     const where = {};
     if (filters.product_id) where.product_id = filters.product_id;

@@ -121,9 +121,9 @@ const dealersRepository = {
   async findCsrContact({ country }) {
     return prisma.dealer.findFirst({
       where: {
-        country: country,
+        country: { equals: String(country || '').trim(), mode: 'insensitive' },
         has_csr: true,
-        is_active: true
+        is_active: true,
       },
       select: {
         id: true,
@@ -134,7 +134,7 @@ const dealersRepository = {
         phone: true,
         email: true,
         location_url: true,
-      }
+      },
     });
   },
 

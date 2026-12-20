@@ -212,10 +212,14 @@ model Product {
   updated_at           DateTime @updatedAt
 
   // Relations
-  category       Category               @relation(fields: [category_id], references: [id], onDelete: Restrict)
-  images         ProductImage[]
-  specifications ProductSpecification[]
-  bookmarks      Bookmark[]
+  category             Category               @relation(fields: [category_id], references: [id], onDelete: Restrict)
+  images               ProductImage[]
+  specifications       ProductSpecification[]
+  bookmarks            Bookmark[]
+  claims               Claim[]
+  availabilities       ProductAvailability[]
+  availability_reports AvailabilityReport[]
+  pricing_updates      PricingUpdate[]
 
   @@index([category_id])
   @@index([is_active])
@@ -509,9 +513,12 @@ model BusinessOrganization {
   created_at      DateTime       @default(now())
   updated_at      DateTime       @updatedAt
 
-  members      BusinessUser[]
-  activities   UserActivity[]
-  calculations UserCalculation[]
+  members              BusinessUser[]
+  activities           UserActivity[]
+  calculations         UserCalculation[]
+  claims               Claim[]
+  availabilities       ProductAvailability[]
+  availability_reports AvailabilityReport[]
 
   @@index([type, approval_status])
   @@map("business_organizations")
@@ -531,11 +538,13 @@ model BusinessUser {
   created_at         DateTime           @default(now())
   updated_at         DateTime           @updatedAt
 
-  organization   BusinessOrganization   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  refresh_tokens BusinessRefreshToken[]
-  activities     UserActivity[]
-  bookmarks      Bookmark[]
-  calculations   UserCalculation[]
+  organization         BusinessOrganization   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  refresh_tokens       BusinessRefreshToken[]
+  activities           UserActivity[]
+  bookmarks            Bookmark[]
+  calculations         UserCalculation[]
+  submitted_claims     Claim[]
+  availability_reports AvailabilityReport[]
 
   @@index([organization_id])
   @@index([role, status])
@@ -620,9 +629,11 @@ model MediaAsset {
   uploaded_by_admin_id String?
   created_at           DateTime @default(now())
 
-  uploaded_by    AdminUser?     @relation(fields: [uploaded_by_admin_id], references: [id], onDelete: SetNull)
-  document_files DocumentFile[]
-  testimonials   Testimonial[]
+  uploaded_by       AdminUser?        @relation(fields: [uploaded_by_admin_id], references: [id], onDelete: SetNull)
+  document_files    DocumentFile[]
+  testimonials      Testimonial[]
+  claim_attachments ClaimAttachment[]
+  price_sheets      PriceSheet[]
 
   @@map("media_assets")
 }
@@ -1026,4 +1037,256 @@ model TrainingCertification {
 
   @@unique([module_id, learner_key])
   @@map("training_certifications")
+}
+
+// =============================================================================
+// Person 3 Domain Models: Claims, Availability, Pricing & Technical Tools
+// =============================================================================
+
+enum ClaimStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  INFO_REQUESTED
+  APPROVED
+  REJECTED
+  RESOLVED
+}
+
+enum ClaimAttachmentKind {
+  PHOTO
+  INVOICE
+}
+
+model Claim {
+  id                 String      @id @default(cuid())
+  claim_number       String      @unique @db.VarChar(40)
+  organization_id    String
+  submitted_by_id    String
+  product_id         String?
+  product_name       String      @db.VarChar(255)
+  product_code       String?     @db.VarChar(100)
+  serial_number      String?     @db.VarChar(120)
+  invoice_number     String?     @db.VarChar(120)
+  description        String      @db.Text
+  status             ClaimStatus @default(SUBMITTED)
+  status_explanation String?     @db.Text
+  resolution_notes   String?     @db.Text
+  resolved_at        DateTime?
+  created_at         DateTime    @default(now())
+  updated_at         DateTime    @updatedAt
+
+  organization   BusinessOrganization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  submitted_by   BusinessUser         @relation(fields: [submitted_by_id], references: [id], onDelete: Restrict)
+  product        Product?             @relation(fields: [product_id], references: [id], onDelete: SetNull)
+  attachments    ClaimAttachment[]
+  messages       ClaimMessage[]
+  status_history ClaimStatusHistory[]
+
+  @@index([organization_id, status])
+  @@index([submitted_by_id, created_at])
+  @@index([status, updated_at])
+  @@map("claims")
+}
+
+model ClaimAttachment {
+  id             String              @id @default(cuid())
+  claim_id       String
+  media_asset_id String
+  kind           ClaimAttachmentKind
+  uploaded_by_id String?
+  created_at     DateTime            @default(now())
+
+  claim       Claim      @relation(fields: [claim_id], references: [id], onDelete: Cascade)
+  media_asset MediaAsset @relation(fields: [media_asset_id], references: [id], onDelete: Restrict)
+
+  @@index([claim_id, kind])
+  @@index([media_asset_id])
+  @@map("claim_attachments")
+}
+
+model ClaimStatusHistory {
+  id         String      @id @default(cuid())
+  claim_id   String
+  status     ClaimStatus
+  note       String?     @db.Text
+  updated_by String?     @db.VarChar(255)
+  created_at DateTime    @default(now())
+
+  claim Claim @relation(fields: [claim_id], references: [id], onDelete: Cascade)
+
+  @@index([claim_id, created_at])
+  @@map("claim_status_history")
+}
+
+model ClaimMessage {
+  id          String   @id @default(cuid())
+  claim_id    String
+  sender_type String   @db.VarChar(30)
+  sender_id   String
+  sender_name String?  @db.VarChar(255)
+  body        String   @db.Text
+  created_at  DateTime @default(now())
+
+  claim Claim @relation(fields: [claim_id], references: [id], onDelete: Cascade)
+
+  @@index([claim_id, created_at])
+  @@map("claim_messages")
+}
+
+enum StockStatus {
+  IN_STOCK
+  LOW_STOCK
+  OUT_OF_STOCK
+  MADE_TO_ORDER
+}
+
+model ProductAvailability {
+  id              String      @id @default(cuid())
+  product_id      String
+  organization_id String?
+  region          String      @default("GLOBAL") @db.VarChar(100)
+  stock_status    StockStatus @default(IN_STOCK)
+  available_qty   Int         @default(0)
+  lead_time_days  Int         @default(0)
+  lead_time_label String?     @db.VarChar(100)
+  notes           String?     @db.Text
+  is_active       Boolean     @default(true)
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+
+  product      Product               @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  organization BusinessOrganization? @relation(fields: [organization_id], references: [id], onDelete: SetNull)
+
+  @@index([product_id, is_active])
+  @@index([organization_id, is_active])
+  @@index([region, stock_status])
+  @@map("product_availabilities")
+}
+
+model AvailabilityReport {
+  id              String      @id @default(cuid())
+  reference       String      @unique @db.VarChar(40)
+  organization_id String
+  submitted_by_id String
+  product_id      String?
+  product_name    String      @db.VarChar(255)
+  product_code    String?     @db.VarChar(100)
+  stock_status    StockStatus
+  stock_quantity  Int         @default(0)
+  lead_time       String?     @db.VarChar(100)
+  location        String?     @db.VarChar(200)
+  notes           String?     @db.Text
+  review_status   String      @default("RECEIVED") @db.VarChar(40)
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+
+  organization BusinessOrganization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  submitted_by BusinessUser         @relation(fields: [submitted_by_id], references: [id], onDelete: Restrict)
+  product      Product?             @relation(fields: [product_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, created_at])
+  @@index([review_status, created_at])
+  @@map("availability_reports")
+}
+
+model PricingUpdate {
+  id              String    @id @default(cuid())
+  product_id      String?
+  product_name    String    @db.VarChar(255)
+  product_code    String?   @db.VarChar(100)
+  title           String    @db.VarChar(255)
+  region          String    @default("GLOBAL") @db.VarChar(100)
+  country_code    String?   @db.VarChar(10)
+  currency        String    @default("EUR") @db.VarChar(10)
+  unit_price      Decimal?  @db.Decimal(12, 2)
+  previous_price  Decimal?  @db.Decimal(12, 2)
+  formatted_price String?   @db.VarChar(100)
+  effective_date  DateTime
+  expiry_date     DateTime?
+  change_summary  String?   @db.Text
+  notes           String?   @db.Text
+  items           Json?
+  is_confirmed    Boolean   @default(true)
+  status          String    @default("ACTIVE") @db.VarChar(40)
+  is_published    Boolean   @default(false)
+  deleted_at      DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  product Product? @relation(fields: [product_id], references: [id], onDelete: SetNull)
+
+  @@index([is_published, region, effective_date])
+  @@index([product_id])
+  @@map("pricing_updates")
+}
+
+model PriceSheet {
+  id             String         @id @default(cuid())
+  title          String         @db.VarChar(255)
+  description    String?        @db.Text
+  region         String         @default("GLOBAL") @db.VarChar(100)
+  currency       String         @default("EUR") @db.VarChar(10)
+  effective_date DateTime
+  format         String         @default("PDF") @db.VarChar(20)
+  media_asset_id String?
+  allowed_roles  BusinessType[] @default([DISTRIBUTOR])
+  is_published   Boolean        @default(false)
+  deleted_at     DateTime?
+  created_at     DateTime       @default(now())
+  updated_at     DateTime       @updatedAt
+
+  media_asset MediaAsset? @relation(fields: [media_asset_id], references: [id], onDelete: SetNull)
+
+  @@index([is_published, region])
+  @@map("price_sheets")
+}
+
+enum SelectorToolType {
+  PRODUCT_SELECTOR
+  REVERSE_TRACK
+  RUBBER_PAD
+}
+
+enum CalculatorToolType {
+  PRESSURE_ADVISOR
+  TKPH_SELECTOR
+  LOCS_CALCULATOR
+  MHE_INTENSITY_CALCULATOR
+}
+
+model SelectorFitmentRule {
+  id                      String           @id @default(cuid())
+  tool_type               SelectorToolType
+  equipment_make          String?          @db.VarChar(120)
+  equipment_model         String?          @db.VarChar(120)
+  product_type            String?          @db.VarChar(50)
+  application             String?          @db.VarChar(120)
+  surface                 String?          @db.VarChar(120)
+  dimensions              Json?
+  recommended_product_ids String[]         @default([])
+  notes                   String?          @db.Text
+  priority                Int              @default(0)
+  is_active               Boolean          @default(true)
+  created_at              DateTime         @default(now())
+  updated_at              DateTime         @updatedAt
+
+  @@index([tool_type, is_active, priority])
+  @@map("selector_fitment_rules")
+}
+
+model CalculatorConfig {
+  id                  String             @id @default(cuid())
+  tool_type           CalculatorToolType @unique
+  formula_configured  Boolean            @default(true)
+  dropdown_options    Json?
+  bounds              Json?
+  coefficients        Json
+  safety_information  String[]           @default([])
+  specification_notes String?            @db.Text
+  version             Int                @default(1)
+  is_active           Boolean            @default(true)
+  created_at          DateTime           @default(now())
+  updated_at          DateTime           @updatedAt
+
+  @@map("calculator_configs")
 }

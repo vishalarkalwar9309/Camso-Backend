@@ -57,5 +57,6 @@ const router = express.Router();
  *         description: List of testimonials
  */
 router.get('/', asyncHandler(testimonialsController.list));
+router.get('/:id', asyncHandler(testimonialsController.getById));
 
 module.exports = router;

@@ -120,6 +120,23 @@ router.use('/assets', assets.library);
 const training = require('../modules/training/training.routes');
 router.use('/training', training.learner);
 
+// Person 3: Claims, Availability, Pricing & Technical Tools
+const claimsRoutes = require('../modules/claims/claims.routes');
+router.use('/claims', claimsRoutes);
+
+const { availabilityRouter, dealerStockReportsRouter } = require('../modules/availability/availability.routes');
+router.use('/availability', availabilityRouter);
+router.use('/dealer/stock-reports', dealerStockReportsRouter);
+
+const { distributorRouter, pricingRouter } = require('../modules/pricing/pricing.routes');
+router.use('/distributor', distributorRouter);
+router.use('/pricing', pricingRouter);
+
+const { selectorsRouter, calculatorsRouter, toolsRouter } = require('../modules/tools/tools.routes');
+router.use('/selectors', selectorsRouter);
+router.use('/calculators', calculatorsRouter);
+router.use('/tools', toolsRouter);
+
 // Push Notifications & Campaign Delivery
 const notificationsRoutes = require('../modules/notifications/notifications.routes');
 const adminNotificationsRoutes = require('../modules/notifications/notifications.admin.routes');
@@ -157,6 +174,10 @@ integratedAdminRouter.use(auditContext);
 integratedAdminRouter.use('/assets', assets.admin);
 integratedAdminRouter.use('/training', training.admin);
 integratedAdminRouter.use('/translations', require('../modules/translations/translations.routes'));
+integratedAdminRouter.use('/claims', require('../modules/claims/claims.admin.routes'));
+integratedAdminRouter.use('/availability', require('../modules/availability/availability.admin.routes'));
+integratedAdminRouter.use('/pricing', require('../modules/pricing/pricing.admin.routes'));
+integratedAdminRouter.use('/tools', require('../modules/tools/tools.admin.routes'));
 integratedAdminRouter.use('/documents', adminDocumentsRoutes);
 // Testimonials expose linked media publicly. Only permit general-purpose uploads.
 integratedAdminRouter.use('/testimonials', async (req, res, next) => {

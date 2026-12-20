@@ -125,6 +125,13 @@ const testimonialsService = {
 
     return { testimonials: formattedTestimonials, pagination: meta };
   },
+  async getPublishedTestimonialById(id) {
+    const testimonial = await testimonialsRepository.findPublishedTestimonialById(id);
+    if (!testimonial) {
+      throw require('../../core/utils/ApiError').notFound('Testimonial not found.');
+    }
+    return formatTestimonial(testimonial);
+  },
   formatTestimonial,
   async listAdminTestimonials(filters, query) {
     const paginationOptions = parsePagination(query);

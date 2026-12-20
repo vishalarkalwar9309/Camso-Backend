@@ -48,6 +48,10 @@ import TestimonialsManager from './pages/TestimonialsManager';
 import DealersManager from './pages/DealersManager';
 import FeedbackManager from './pages/FeedbackManager';
 import CampaignsManager from './pages/CampaignsManager';
+import ClaimsManager from './pages/ClaimsManager';
+import AvailabilityManager from './pages/AvailabilityManager';
+import PricingManager from './pages/PricingManager';
+import ToolsManager from './pages/ToolsManager';
 
 // Super Admin Governance Pages
 import SuperAdminOverview from './pages/super-admin/SuperAdminOverview';
@@ -76,6 +80,10 @@ const TAB_TO_PATH = {
   'dealers': '/admin/dealers',
   'feedback': '/admin/feedback',
   'campaigns': '/admin/campaigns',
+  'claims': '/admin/claims',
+  'availability': '/admin/availability',
+  'pricing': '/admin/pricing',
+  'tools': '/admin/tools',
 };
 
 const PATH_TO_TAB = {
@@ -100,6 +108,10 @@ const PATH_TO_TAB = {
   '/admin/dealers': 'dealers',
   '/admin/feedback': 'feedback',
   '/admin/campaigns': 'campaigns',
+  '/admin/claims': 'claims',
+  '/admin/availability': 'availability',
+  '/admin/pricing': 'pricing',
+  '/admin/tools': 'tools',
 };
 
 /**
@@ -283,6 +295,14 @@ function MainAppContent() {
         return { title: 'Customer VOC & Feedback', subtitle: 'Voice of Customer review portal and RFC 4180 CSV export' };
       case 'campaigns':
         return { title: 'Push Notification Campaigns', subtitle: 'FCM push broadcasts, audience targeting, and dispatch telemetry' };
+      case 'claims':
+        return { title: 'Warranty Claims Portal', subtitle: 'Partner claim submissions, attachments, status updates, and resolution threads' };
+      case 'availability':
+        return { title: 'Product Availability & Reverse Flow', subtitle: 'Warehouse stock, distributor inventory, lead times, and dealer stock reports' };
+      case 'pricing':
+        return { title: 'Distributor Pricing Updates', subtitle: 'Regional pricing bulletins and downloadable distributor price sheets' };
+      case 'tools':
+        return { title: 'Selectors & Calculators CMS', subtitle: 'Fitment rules and engineering calculation formula configurations' };
       default:
         return { title: 'CAMSO Administration Console', subtitle: 'Enterprise management' };
     }
@@ -325,6 +345,14 @@ function MainAppContent() {
         return <FeedbackManager />;
       case 'campaigns':
         return <CampaignsManager />;
+      case 'claims':
+        return ['SUPER_ADMIN', 'CONTENT_ADMIN', 'VIEWER'].includes(role) ? <ClaimsManager /> : <AccessDenied />;
+      case 'availability':
+        return ['SUPER_ADMIN', 'CONTENT_ADMIN', 'VIEWER'].includes(role) ? <AvailabilityManager /> : <AccessDenied />;
+      case 'pricing':
+        return ['SUPER_ADMIN', 'CONTENT_ADMIN', 'MARKETING', 'VIEWER'].includes(role) ? <PricingManager /> : <AccessDenied />;
+      case 'tools':
+        return ['SUPER_ADMIN', 'CONTENT_ADMIN', 'VIEWER'].includes(role) ? <ToolsManager /> : <AccessDenied />;
       default:
         return isSuperAdmin ? <SuperAdminOverview onNavigate={handleTabChange} /> : <DashboardOverview />;
     }

@@ -87,36 +87,108 @@ router.get('/organization', async (req, res, next) => {
  * GET /api/v1/business/dealer/portal
  * Restricted to DEALER persona only.
  */
-router.get('/dealer/portal', requireBusinessRole('DEALER'), async (req, res) => {
-  sendSuccess(res, {
-    portal: 'DEALER_PORTAL',
-    message: 'Welcome to the Authorized Dealer Portal.',
-    organization_id: req.businessUser.organization_id,
-    authorized_features: [
-      'product_catalog_ordering',
-      'warranty_registration',
-      'dealer_promotions',
-      'customer_support_direct',
-    ],
-  }, 200);
+router.get('/dealer/portal', requireBusinessRole('DEALER'), async (req, res, next) => {
+  try {
+    const orgId = req.businessUser.organization_id;
+    const [org, openClaimsCount, totalClaimsCount, stockReportsCount, documentsCount, activePromotions] = await Promise.all([
+      prisma.businessOrganization.findUnique({
+        where: { id: orgId },
+        select: { id: true, name: true, code: true, city: true, state: true, country: true, approval_status: true },
+      }),
+      prisma.claim.count({
+        where: { organization_id: orgId, status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'INFO_REQUESTED'] } },
+      }),
+      prisma.claim.count({ where: { organization_id: orgId } }),
+      prisma.availabilityReport.count({ where: { organization_id: orgId } }),
+      prisma.document.count({ where: { is_published: true, access_level: { in: ['PUBLIC', 'DEALER'] } } }),
+      prisma.notification.findMany({
+        where: { status: 'SENT', notification_type: 'PROMOTION' },
+        orderBy: { sent_at: 'desc' },
+        take: 3,
+        select: { id: true, notification_type: true, sent_at: true, product_id: true },
+      }),
+    ]);
+
+    sendSuccess(res, {
+      portal: 'DEALER_PORTAL',
+      message: 'Welcome to the Authorized Dealer Portal.',
+      organization_id: orgId,
+      organization: org || null,
+      territory: [org?.city, org?.state, org?.country].filter(Boolean).join(', ') || null,
+      metrics: {
+        open_claims_count: openClaimsCount,
+        total_claims_count: totalClaimsCount,
+        stock_reports_count: stockReportsCount,
+        documents_count: documentsCount,
+      },
+      active_promotions: activePromotions,
+      authorized_features: [
+        'product_catalog_ordering',
+        'warranty_registration',
+        'dealer_promotions',
+        'customer_support_direct',
+        'stock_reporting',
+        'claims_portal',
+      ],
+    }, 200);
+  } catch (err) {
+    next(err);
+  }
 });
 
 /**
  * GET /api/v1/business/distributor/portal
  * Restricted to DISTRIBUTOR persona only.
  */
-router.get('/distributor/portal', requireBusinessRole('DISTRIBUTOR'), async (req, res) => {
-  sendSuccess(res, {
-    portal: 'DISTRIBUTOR_PORTAL',
-    message: 'Welcome to the Regional Distributor Portal.',
-    organization_id: req.businessUser.organization_id,
-    authorized_features: [
-      'dealer_network_allocation',
-      'bulk_inventory_dispatch',
-      'regional_quotas',
-      'credit_line_management',
-    ],
-  }, 200);
+router.get('/distributor/portal', requireBusinessRole('DISTRIBUTOR'), async (req, res, next) => {
+  try {
+    const orgId = req.businessUser.organization_id;
+    const [org, openClaimsCount, totalClaimsCount, pricingUpdatesCount, priceSheetsCount, documentsCount, activePromotions] = await Promise.all([
+      prisma.businessOrganization.findUnique({
+        where: { id: orgId },
+        select: { id: true, name: true, code: true, city: true, state: true, country: true, approval_status: true },
+      }),
+      prisma.claim.count({
+        where: { organization_id: orgId, status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'INFO_REQUESTED'] } },
+      }),
+      prisma.claim.count({ where: { organization_id: orgId } }),
+      prisma.pricingUpdate.count({ where: { is_published: true, deleted_at: null } }),
+      prisma.priceSheet.count({ where: { is_published: true, deleted_at: null } }),
+      prisma.document.count({ where: { is_published: true, access_level: { in: ['PUBLIC', 'DISTRIBUTOR'] } } }),
+      prisma.notification.findMany({
+        where: { status: 'SENT', notification_type: 'PROMOTION' },
+        orderBy: { sent_at: 'desc' },
+        take: 3,
+        select: { id: true, notification_type: true, sent_at: true, product_id: true },
+      }),
+    ]);
+
+    sendSuccess(res, {
+      portal: 'DISTRIBUTOR_PORTAL',
+      message: 'Welcome to the Regional Distributor Portal.',
+      organization_id: orgId,
+      organization: org || null,
+      territory: [org?.city, org?.state, org?.country].filter(Boolean).join(', ') || null,
+      metrics: {
+        open_claims_count: openClaimsCount,
+        total_claims_count: totalClaimsCount,
+        pricing_updates_count: pricingUpdatesCount,
+        price_sheets_count: priceSheetsCount,
+        documents_count: documentsCount,
+      },
+      active_promotions: activePromotions,
+      authorized_features: [
+        'dealer_network_allocation',
+        'bulk_inventory_dispatch',
+        'regional_quotas',
+        'credit_line_management',
+        'pricing_updates',
+        'claims_portal',
+      ],
+    }, 200);
+  } catch (err) {
+    next(err);
+  }
 });
 
 /**

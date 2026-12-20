@@ -18,9 +18,19 @@ function isTrainingUrl(url) {
   return typeof url === 'string' && /^supabase:\/\/[^/]+\/training-videos\/[\w-]+\/[\w.-]+$/.test(url);
 }
 
+function isClaimUrl(url) {
+  return typeof url === 'string' && /^supabase:\/\/[^/]+\/claims\/[\w-]+\/[\w.-]+$/.test(url);
+}
+
+function isPricingSheetUrl(url) {
+  return typeof url === 'string' && /^supabase:\/\/[^/]+\/pricing-sheets\/[\w-]+\/[\w.-]+$/.test(url);
+}
+
 const mediaAssetRepository = {
   isTrainingUrl,
   isLibraryUrl,
+  isClaimUrl,
+  isPricingSheetUrl,
   /**
    * createMediaAsset
    * Inserts one media asset metadata record into media_assets.
@@ -37,12 +47,16 @@ const mediaAssetRepository = {
     // A document upload can be private even when its object name looks ordinary.
     const file = await prismaClient.mediaAsset.findUnique({
       where: {
-        id: String(id), marketing_asset: null, training_video: null,
+        id: String(id),
+        marketing_asset: null,
+        training_video: null,
         document_files: { none: {} },
+        claim_attachments: { none: {} },
+        price_sheets: { none: {} },
       },
     });
     // Also reserve replaced objects after their relation has been removed.
-    if (/^supabase:\/\/[^/]+\/(documents|marketing-assets|training-videos)\//.test(file?.url)) return null;
+    if (/^supabase:\/\/[^/]+\/(documents|marketing-assets|training-videos|claims|pricing-sheets)\//.test(file?.url)) return null;
     return file;
   },
 };
