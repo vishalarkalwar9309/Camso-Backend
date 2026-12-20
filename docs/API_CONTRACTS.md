@@ -125,3 +125,58 @@ POST /api/v1/search/image is public. Use multipart/form-data with one file field
 - HTTP 200 returns data with status, extracted_terms, items and manual_search. MATCHED uses existing ranked product objects. NO_MATCH means terms were extracted without catalogue hits. NO_TEXT means no usable terms. Both return empty items and manual_search true.
 - Offer editable manual search using the extracted text. Do not label a candidate as confirmed fitment. There is no recognition confidence field.
 - 400 malformed multipart, 413 oversized file, 415 unsupported format, 422 invalid image or dimensions, 429 busy, 503 engine unavailable, 504 recognition deadline. Offer manual entry on failure. Flutter at a6f8008 reads items but needs P4 wiring for the terms and specific fallback states.
+
+---
+
+## Person 3 Partner Ops & Technical Tools (`aary-person-3`)
+
+All routes below are mounted under `/api/v1`. Partner endpoints cache with `Cache-Control: private, no-store` and enforce current membership + approved organization checks.
+
+### Claims Portal (`/claims` & `/admin/claims`)
+- Partner (`businessGuard`, org-scoped):
+  - `GET /claims` — list organization claims (`status`, pagination)
+  - `POST /claims` — register claim (`product_id`, `serial_number`, `invoice_number`, `description`, etc.)
+  - `GET /claims/:id` — claim detail with status history, attachments, and messages
+  - `POST /claims/:id/attachments` — multipart upload (`file`, `kind`: `PHOTO` | `INVOICE`)
+  - `GET /claims/:id/attachments/:attId/download` — short-lived signed attachment download URL
+  - `GET /claims/:id/messages`, `POST /claims/:id/messages` — two-way claim communication
+- Admin (`trustedAdmin` + `auditContext`):
+  - `GET /admin/claims`, `GET /admin/claims/:id`, `PATCH /admin/claims/:id/status` (audit + FCM notification), `POST /admin/claims/:id/messages`, `GET /admin/claims/:id/attachments/:attId/download`
+
+### Availability & Dealer Stock Reports (`/availability`, `/dealer/stock-reports`, `/admin/availability`)
+- Restricted reads (`authGuard` + approved partner/employee or active admin):
+  - `GET /availability`
+  - `GET /availability/product/:productId`
+  - `GET /products/:idOrSlug/availability` (strictly restricted; returns 401/403 without partner/employee access)
+- Business dealer/distributor reverse flow (`businessGuard` + `DEALER` | `DISTRIBUTOR`):
+  - `POST /availability/dealer-report`
+  - `GET /dealer/stock-reports/config`, `GET /dealer/stock-reports`, `POST /dealer/stock-reports`
+- Admin (`trustedAdmin` + `auditContext`):
+  - `GET/POST /admin/availability`, `PATCH/DELETE /admin/availability/:id`, `GET /admin/availability/reports`, `PATCH /admin/availability/reports/:id`
+
+### Distributor Pricing & Price Sheets (`/distributor`, `/pricing`, `/admin/pricing`)
+- Partner (`businessGuard` + role guard):
+  - `GET /distributor/pricing-updates`, `GET /distributor/pricing-updates/:id` (`DISTRIBUTOR`)
+  - `GET /distributor/price-sheets`, `GET /distributor/price-sheets/:id/download` (`DISTRIBUTOR`, 60s signed URL)
+  - `GET /pricing/updates`, `GET /pricing/updates/:id` (`DISTRIBUTOR` | `DEALER`)
+- Admin (`trustedAdmin` + `auditContext`):
+  - `GET/POST /admin/pricing/updates`, `PATCH/DELETE /admin/pricing/updates/:id`
+  - `GET/POST /admin/pricing/sheets`, `POST /admin/pricing/sheets/:id/upload`, `GET /admin/pricing/sheets/:id/preview`, `PATCH/DELETE /admin/pricing/sheets/:id`
+
+### Technical Selectors & Calculators (`/selectors`, `/calculators`, `/tools`, `/admin/tools`)
+- Selectors (`GET` on `/selectors/*`, `POST` aliases on `/tools/*`):
+  - `GET /selectors/products`, `GET /selectors/reverse-track`, `GET /selectors/rubber-pads`
+  - `GET /tools/product-selector/options`, `POST /tools/product-selector`, `POST /tools/reverse-track-selector`, `POST /tools/rubber-pad-selector`
+- Calculators & History:
+  - `GET /calculators/:toolCode/config`, `POST /calculators/:toolCode/calculate`
+  - `POST /tools/pressure-advisor`, `POST /tools/tkph`, `POST /tools/locs`, `POST /tools/mhe-intensity`
+  - `GET /calculators/history`, `POST /calculators/history` (`authGuard`, backed by `user_calculations`)
+- Admin (`trustedAdmin` + `auditContext`):
+  - `GET/POST /admin/tools/fitment-rules`, `PATCH/DELETE /admin/tools/fitment-rules/:id`
+  - `GET /admin/tools/calculators`, `PUT /admin/tools/calculators/:toolType`
+
+### Testimonials, CSR & Portal Summaries
+- `GET /api/v1/testimonials/:id` — public published testimonial detail.
+- `GET /api/v1/dealers/csr-contact?country=...` — case-insensitive country CSR lookup.
+- `GET /api/v1/business/dealer/portal` & `GET /api/v1/business/distributor/portal` — include live organization metadata, territory string, metrics (`open_claims_count`, `total_claims_count`, `documents_count`, etc.), and active promotions.
+

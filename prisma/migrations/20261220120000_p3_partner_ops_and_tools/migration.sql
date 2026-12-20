@@ -252,4 +252,7 @@ ALTER TABLE "pricing_updates" ADD CONSTRAINT "pricing_updates_product_id_fkey" F
 
 ALTER TABLE "price_sheets" ADD CONSTRAINT "price_sheets_media_asset_id_fkey" FOREIGN KEY ("media_asset_id") REFERENCES "media_assets"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
+-- Align legacy user_calculations.updated_at default with Prisma @updatedAt
+ALTER TABLE "user_calculations" ALTER COLUMN "updated_at" DROP DEFAULT;
+
 COMMIT;
