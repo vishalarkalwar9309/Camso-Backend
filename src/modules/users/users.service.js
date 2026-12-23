@@ -18,14 +18,16 @@ const ApiError = require('../../core/utils/ApiError');
  * @returns {object}
  */
 function safeUser(user) {
+  const isEmployee = Boolean(user.employee_entitlement?.enabled) && !user.is_guest;
   return {
     id:                 user.id,
     email:              user.email,
     phone:              user.phone,
     display_name:       user.display_name,
     is_guest:           user.is_guest,
-    role:               user.is_guest ? 'GUEST' : 'END_USER',
-    user_type:          user.is_guest ? 'Guest' : 'End User',
+    is_employee:        isEmployee,
+    role:               user.is_guest ? 'GUEST' : (isEmployee ? 'EMPLOYEE' : 'END_USER'),
+    user_type:          user.is_guest ? 'Guest' : (isEmployee ? 'Employee' : 'End User'),
     preferred_language: user.preferred_language,
     created_at:         user.created_at,
     updated_at:         user.updated_at,

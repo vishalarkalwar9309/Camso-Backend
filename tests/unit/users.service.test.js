@@ -44,6 +44,7 @@ describe('usersService.getMe', () => {
       phone: '+919876543210',
       display_name: 'CEAT Dealer 1',
       is_guest: false,
+      is_employee: false,
       role: 'END_USER',
       user_type: 'End User',
       preferred_language: 'en',

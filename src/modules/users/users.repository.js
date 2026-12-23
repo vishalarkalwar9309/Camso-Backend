@@ -15,7 +15,10 @@ const prisma = require('../../config/database');
  * @returns {Promise<import('@prisma/client').User | null>}
  */
 async function findUserById(id) {
-  return prisma.user.findUnique({ where: { id } });
+  return prisma.user.findUnique({
+    where: { id },
+    include: { employee_entitlement: { select: { enabled: true } } },
+  });
 }
 
 /**
@@ -26,7 +29,11 @@ async function findUserById(id) {
  * @returns {Promise<import('@prisma/client').User>}
  */
 async function updateUser(id, data) {
-  return prisma.user.update({ where: { id }, data });
+  return prisma.user.update({
+    where: { id },
+    data,
+    include: { employee_entitlement: { select: { enabled: true } } },
+  });
 }
 
 module.exports = { findUserById, updateUser };

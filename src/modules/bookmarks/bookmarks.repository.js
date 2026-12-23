@@ -159,7 +159,13 @@ async function findBookmarks({ userId, deviceId, skip = 0, take = 20, sort = 'de
     return { items: [], total: 0 };
   }
 
-  const visible = { OR: [{ document_id: null }, { document: { is_published: true, access_level: { notIn: ['EMPLOYEE', 'ADMIN'] } } }] };
+  const visible = {
+    AND: [
+      { OR: [{ product_id: null }, { product: { is_active: true } }] },
+      { OR: [{ document_id: null }, { document: { is_published: true, access_level: { notIn: ['EMPLOYEE', 'ADMIN'] } } }] },
+      { OR: [{ testimonial_id: null }, { testimonial: { is_published: true } }] },
+    ],
+  };
   const where = { AND: [visible] };
   if (userId) {
     where.OR = [

@@ -28,7 +28,10 @@ const prisma = require('../../config/database');
  * @returns {Promise<import('@prisma/client').User | null>}
  */
 async function findUserByEmail(email) {
-  return prisma.user.findUnique({ where: { email } });
+  return prisma.user.findUnique({
+    where: { email },
+    include: { employee_entitlement: { select: { enabled: true } } },
+  });
 }
 
 /**
@@ -38,7 +41,10 @@ async function findUserByEmail(email) {
  * @returns {Promise<import('@prisma/client').User | null>}
  */
 async function findUserById(id) {
-  return prisma.user.findUnique({ where: { id } });
+  return prisma.user.findUnique({
+    where: { id },
+    include: { employee_entitlement: { select: { enabled: true } } },
+  });
 }
 
 /**
