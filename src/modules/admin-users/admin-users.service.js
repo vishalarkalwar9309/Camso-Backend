@@ -143,7 +143,18 @@ async function updateAdminUser(id, body, auditContext = {}) {
     throw ApiError.validation('At least one field (role, is_active) is required for update.');
   }
 
+  if (auditContext.actorId && String(auditContext.actorId) === String(id) && updateData.is_active === false) {
+    throw ApiError.badRequest('Super admin cannot deactivate their own account.');
+  }
+
   const after = await repo.updateAdminUser(id, updateData);
+
+  const shouldRevoke =
+    (updateData.is_active === false && before.is_active !== false) ||
+    (updateData.role !== undefined && updateData.role !== before.role);
+  if (shouldRevoke && typeof repo.revokeAdminSessions === 'function') {
+    await repo.revokeAdminSessions(id);
+  }
 
   await auditService.record({
     actorId: auditContext.actorId,

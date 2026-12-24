@@ -35,19 +35,24 @@ async function findAdminRefreshTokenByHash(token_hash) {
 }
 
 async function rotateAdminRefreshToken({ oldTokenId, newTokenData }) {
-  return prisma.$transaction([
-    prisma.adminRefreshToken.update({
-      where: { id: oldTokenId },
+  return prisma.$transaction(async (tx) => {
+    const revoked = await tx.adminRefreshToken.updateMany({
+      where: { id: oldTokenId, revoked_at: null },
       data: { revoked_at: new Date() },
-    }),
-    prisma.adminRefreshToken.create({
+    });
+    if (revoked.count !== 1) {
+      const ApiError = require('../../core/utils/ApiError');
+      throw ApiError.unauthorized('Invalid or expired admin refresh token.');
+    }
+    const created = await tx.adminRefreshToken.create({
       data: {
         admin_id: newTokenData.admin_id,
         token_hash: newTokenData.token_hash,
         expires_at: newTokenData.expires_at,
       },
-    }),
-  ]);
+    });
+    return [revoked, created];
+  });
 }
 
 async function revokeAdminRefreshToken(token_hash) {

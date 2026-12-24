@@ -54,10 +54,13 @@ const upload = multer({
  * @param {string} [params.folder='uploads'] - Target folder in bucket or local storage
  * @returns {Promise<{ url: string, filename: string, mimetype: string, size: number, is_mock: boolean }>}
  */
-async function uploadFileToStorage({ file, folder = 'uploads' }) {
+async function uploadFileToStorage({ file, folder = 'uploads', isPublic = true }) {
   if (!file || !file.buffer) {
     throw ApiError.badRequest('No file uploaded or file buffer is empty.');
   }
+
+  const { assertMatchingFileSignature } = require('./fileSignature');
+  const verifiedMime = assertMatchingFileSignature(file.buffer, file.mimetype);
 
   const timestamp = Date.now();
   const sanitizedOriginal = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -71,23 +74,25 @@ async function uploadFileToStorage({ file, folder = 'uploads' }) {
 
     await gcsFile.save(file.buffer, {
       metadata: {
-        contentType: file.mimetype,
+        contentType: verifiedMime,
       },
       resumable: false,
     });
 
-    // Make public or build standard Firebase public storage URL
-    try {
-      await gcsFile.makePublic();
-    } catch {
-      // In case uniform bucket-level access is enabled
+    if (isPublic) {
+      // Only publish objects explicitly marked public.
+      try {
+        await gcsFile.makePublic();
+      } catch {
+        // In case uniform bucket-level access is enabled
+      }
     }
 
     const publicUrl = `https://storage.googleapis.com/${bucket.name}/${destination}`;
     return {
       url: publicUrl,
       filename,
-      mimetype: file.mimetype,
+      mimetype: verifiedMime,
       size: file.size,
       is_mock: false,
     };
@@ -131,12 +136,12 @@ const mediaAssetRepository = require('../repositories/mediaAsset.repository');
  * @param {string} [folder='uploads'] - Target folder
  * @returns {Promise<object>} Created MediaAsset record
  */
-async function uploadToFirebase(file, adminUserId, prismaClient, folder = 'uploads') {
+async function uploadToFirebase(file, adminUserId, prismaClient, folder = 'uploads', options = {}) {
   if (!file || !file.buffer) {
     throw ApiError.badRequest('No file provided or file buffer is empty.');
   }
 
-  const uploadResult = await uploadFileToStorage({ file, folder });
+  const uploadResult = await uploadFileToStorage({ file, folder, isPublic: options.isPublic !== false });
 
   const mediaAsset = await mediaAssetRepository.createMediaAsset(
     {

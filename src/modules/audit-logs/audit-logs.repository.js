@@ -15,8 +15,18 @@
 
 const { prisma } = require('../../config/database');
 const { parseSort } = require('../../core/utils/pagination');
+const ApiError = require('../../core/utils/ApiError');
 
 const ALLOWED_SORT_FIELDS = ['created_at', 'action', 'entity_type', 'actor_email'];
+const VALID_AUDIT_ACTIONS = new Set([
+  'CREATE',
+  'UPDATE',
+  'DELETE',
+  'LOGIN',
+  'STATUS_CHANGE',
+  'PUBLISH',
+  'UNPUBLISH',
+]);
 
 /**
  * listAuditLogs
@@ -42,6 +52,11 @@ async function listAuditLogs(filters = {}, pagination = {}) {
   const where = {};
 
   if (filters.action) {
+    if (!VALID_AUDIT_ACTIONS.has(filters.action)) {
+      throw ApiError.validation(
+        `Invalid audit action "${filters.action}". Allowed: ${Array.from(VALID_AUDIT_ACTIONS).join(', ')}`,
+      );
+    }
     where.action = filters.action;
   }
   if (filters.entity_type) {
@@ -55,8 +70,23 @@ async function listAuditLogs(filters = {}, pagination = {}) {
   }
   if (filters.from_date || filters.to_date) {
     where.created_at = {};
-    if (filters.from_date) where.created_at.gte = new Date(filters.from_date);
-    if (filters.to_date) where.created_at.lte = new Date(filters.to_date);
+    if (filters.from_date) {
+      const from = new Date(filters.from_date);
+      if (Number.isNaN(from.getTime())) {
+        throw ApiError.validation(`Invalid from_date: "${filters.from_date}"`);
+      }
+      where.created_at.gte = from;
+    }
+    if (filters.to_date) {
+      const rawTo = String(filters.to_date).trim();
+      const to = /^\d{4}-\d{2}-\d{2}$/.test(rawTo)
+        ? new Date(`${rawTo}T23:59:59.999Z`)
+        : new Date(rawTo);
+      if (Number.isNaN(to.getTime())) {
+        throw ApiError.validation(`Invalid to_date: "${filters.to_date}"`);
+      }
+      where.created_at.lte = to;
+    }
   }
 
   const { orderBy } = parseSort(pagination.sort, ALLOWED_SORT_FIELDS, 'created_at', 'desc');

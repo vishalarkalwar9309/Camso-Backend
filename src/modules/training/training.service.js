@@ -191,4 +191,22 @@ async function certificates({ key, role }) {
   return rows.map(({ module, ...item }) => ({ ...item, module_title: module.title, status: 'Issued' }));
 }
 
-module.exports = { list, detail, progress, video, assess, certificates };
+async function certificatePdf(certId, { key, role }, learnerLabel) {
+  const row = await db.trainingCertification.findFirst({
+    where: { id: String(certId), learner_key: key, module: repo.audience(role) },
+    select: { id: true, title: true, module_id: true, module: { select: { title: true } }, issued_at: true },
+  });
+  if (!row) throw ApiError.notFound('Certificate not found.');
+  const { buildCertificatePdf } = require('./certificatePdf');
+  const buffer = buildCertificatePdf({
+    id: row.id,
+    title: row.title,
+    module_title: row.module.title,
+    learner_label: learnerLabel,
+    issued_at: row.issued_at,
+    status: 'Issued',
+  });
+  return { filename: `camso-certificate-${row.id}.pdf`, buffer };
+}
+
+module.exports = { list, detail, progress, video, assess, certificates, certificatePdf };

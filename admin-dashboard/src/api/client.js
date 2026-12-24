@@ -182,10 +182,31 @@ export async function apiFetch(endpoint, options = {}) {
   const contentType = response.headers.get('content-type') || '';
   if (contentType.includes('text/csv')) {
     const text = await response.text();
+    if (!response.ok) {
+      const err = new Error(text || `CSV export failed (${response.status})`);
+      err.status = response.status;
+      throw err;
+    }
     return text;
   }
 
-  const json = await response.json();
+  if (response.status === 204) {
+    return { success: true, data: null };
+  }
+
+  const rawText = await response.text();
+  let json;
+  try {
+    json = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    if (!response.ok) {
+      const err = new Error(`API request failed (${response.status})`);
+      err.status = response.status;
+      throw err;
+    }
+    return { success: true, data: rawText };
+  }
+
   if (!response.ok || json.success === false) {
     const message = json.error?.message || json.message || 'API request failed';
     const err = new Error(message);

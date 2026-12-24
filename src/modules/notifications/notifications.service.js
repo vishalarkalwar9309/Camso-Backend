@@ -162,7 +162,10 @@ async function adminCreateNotification(body, adminId, auditContext = {}) {
   const { notification_type, product_id, campaign_id, translations } = body;
   if (!notification_type) throw ApiError.validation('notification_type is required.');
 
-  const effectiveAdminId = (!adminId || adminId === 'demo_admin_user') ? 'cmvccz1420001ulvcgggd3s4g' : String(adminId);
+  if (!adminId || adminId === 'demo_admin_user') {
+    throw ApiError.unauthorized('A valid administrator account is required to create notifications.');
+  }
+  const effectiveAdminId = String(adminId);
 
   const notification = await notificationsRepository.createNotification({
     notification_type,

@@ -218,9 +218,9 @@ export default function SuperAdminOverview({ onNavigate }) {
                     <h4 className="text-sm font-semibold text-slate-900">{org.name}</h4>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span className="text-[10px] font-mono bg-blue-50 text-[#0055b8] px-1.5 py-0.5 rounded font-bold uppercase">
-                        {org.business_type || 'PARTNER'}
+                        {org.type || org.business_type || 'PARTNER'}
                       </span>
-                      <span className="text-xs text-slate-500">{org.contact_email || org.city || 'No email provided'}</span>
+                      <span className="text-xs text-slate-500">{org.email || org.contact_email || org.city || 'No email provided'}</span>
                     </div>
                   </div>
                   <button

@@ -47,6 +47,8 @@ const listQuerySchema = Joi.object({
   category_id: cuidOptional,
   type: Joi.string().valid(...DOCUMENT_TYPES).optional(),
   document_type: Joi.string().valid(...DOCUMENT_TYPES).optional(),
+  q: Joi.string().trim().max(120).optional().allow(''),
+  search: Joi.string().trim().max(120).optional().allow(''),
   lang: Joi.string().max(10).default('en'),
   page: Joi.number().integer().min(1).default(1),
   pageSize: Joi.number().integer().min(1).max(100).default(20),
@@ -83,10 +85,12 @@ function validateListQuery(query) {
   }
 
   // Normalize aliases to canonical internal names
+  const rawQ = (value.q || value.search || '').trim();
   const normalized = {
     product_id: value.product_id || value.product,
     category_id: value.category_id || value.category,
     document_type: value.document_type || value.type,
+    ...(rawQ ? { q: rawQ } : {}),
     lang: value.lang,
     page: value.page,
     pageSize: value.pageSize,

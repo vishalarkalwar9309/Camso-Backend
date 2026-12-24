@@ -49,10 +49,10 @@ const dealersRepository = {
    * @returns {Promise<Array<object>>}
    */
   async findNearest({ lat, lng, type, radiusKm, excludeDistributor = false }) {
-    // 6371 is the radius of the Earth in km
+    // 6371 is the radius of the Earth in km; clamp acos domain to [-1, 1] for identical coordinates.
     let query = Prisma.sql`
       SELECT id, name, type, address, city, state, country, geo_lat, geo_lng, location_url, phone, email, has_csr, is_active,
-      ( 6371 * acos( cos( radians(${lat}) ) * cos( radians( geo_lat ) ) * cos( radians( geo_lng ) - radians(${lng}) ) + sin( radians(${lat}) ) * sin( radians( geo_lat ) ) ) ) AS distance
+      ( 6371 * acos( LEAST(1.0, GREATEST(-1.0, cos( radians(${lat}) ) * cos( radians( geo_lat ) ) * cos( radians( geo_lng ) - radians(${lng}) ) + sin( radians(${lat}) ) * sin( radians( geo_lat ) ) ) ) ) ) AS distance
       FROM dealers
       WHERE is_active = true
     `;
@@ -64,7 +64,7 @@ const dealersRepository = {
     }
 
     query = Prisma.sql`${query} 
-      AND ( 6371 * acos( cos( radians(${lat}) ) * cos( radians( geo_lat ) ) * cos( radians( geo_lng ) - radians(${lng}) ) + sin( radians(${lat}) ) * sin( radians( geo_lat ) ) ) ) <= ${radiusKm}
+      AND ( 6371 * acos( LEAST(1.0, GREATEST(-1.0, cos( radians(${lat}) ) * cos( radians( geo_lat ) ) * cos( radians( geo_lng ) - radians(${lng}) ) + sin( radians(${lat}) ) * sin( radians( geo_lat ) ) ) ) ) ) <= ${radiusKm}
       ORDER BY distance ASC
     `;
 

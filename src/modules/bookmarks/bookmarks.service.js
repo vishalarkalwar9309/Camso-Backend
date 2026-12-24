@@ -50,6 +50,19 @@ async function addBookmark(userPrincipal, payload) {
     if (!doc || !doc.is_published) {
       throw ApiError.notFound('Document not found or unpublished.');
     }
+    const docAccess = doc.access_level || 'ADMIN';
+    const callerRole = userPrincipal.is_guest ? 'GUEST' : (userPrincipal.role || 'END_USER');
+    const isAdminCaller = ['ADMIN', 'SUPER_ADMIN', 'CONTENT_ADMIN'].includes(callerRole);
+    const allowedDoc =
+      docAccess === 'PUBLIC' ||
+      isAdminCaller ||
+      (docAccess === 'DEALER' && ['DEALER', 'DISTRIBUTOR'].includes(callerRole)) ||
+      (docAccess === 'DISTRIBUTOR' && callerRole === 'DISTRIBUTOR') ||
+      (['OEM', 'OEM_PARTNER'].includes(docAccess) && callerRole === 'OEM_PARTNER') ||
+      (docAccess === 'EMPLOYEE' && callerRole === 'EMPLOYEE');
+    if (!allowedDoc) {
+      throw ApiError.forbidden('You are not authorized to bookmark this document.');
+    }
     resolvedDocumentId = doc.id;
   } else if (resolvedTargetType === 'TESTIMONIAL') {
     if (!resolvedTestimonialId) {
@@ -108,7 +121,9 @@ async function addBookmark(userPrincipal, payload) {
         const entityId = resolvedProductId || resolvedDocumentId || resolvedTestimonialId;
         await prisma.userActivity.create({
           data: {
-            user_id: userPrincipal.is_guest ? null : userPrincipal.id,
+            user_id: (userPrincipal.is_guest || businessUserId) ? null : userPrincipal.id,
+            business_user_id: businessUserId || null,
+            organization_id: userPrincipal.org_id || userPrincipal.organization_id || null,
             device_id: resolvedDeviceId || (typeof userPrincipal.deviceId === 'string' ? userPrincipal.deviceId : null),
             activity_type: 'BOOKMARK_ADD',
             entity_type: resolvedTargetType,

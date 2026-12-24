@@ -21,10 +21,13 @@ const documentsService = require('../../src/modules/documents/documents.service'
 const documentsRepository = require('../../src/modules/documents/documents.repository');
 const supabaseConfig = require('../../src/config/supabase');
 const { prisma } = require('../../src/config/database');
+const translationRepository = require('../../src/core/repositories/translation.repository');
 
 describe('Supabase Storage Integration & Document Delivery Tests', () => {
   beforeEach(() => {
     jest.restoreAllMocks();
+    jest.spyOn(translationRepository, 'findByEntity').mockResolvedValue([]);
+    jest.spyOn(translationRepository, 'findManyByEntities').mockResolvedValue([]);
   });
 
   describe('Storage Path & Bucket Normalization', () => {

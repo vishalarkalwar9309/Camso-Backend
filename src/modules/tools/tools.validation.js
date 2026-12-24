@@ -69,6 +69,9 @@ const mheSchema = Joi.object({
   cycles_per_shift: Joi.number().min(1).max(1000).required(),
   shift_duration_hrs: Joi.number().min(1).max(24).required(),
   surface_condition: Joi.string().trim().max(120).optional().allow('', null),
+  equipment_type: Joi.string().trim().max(120).optional().allow('', null),
+  rated_load_kg: Joi.number().min(50).max(100000).optional().allow(null),
+  avg_distance_per_cycle_m: Joi.number().min(1).max(50000).optional().allow(null),
 });
 
 const saveHistorySchema = Joi.object({

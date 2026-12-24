@@ -26,7 +26,8 @@ function metadata(row, admin = false) {
   const data = {
     id, title, description, asset_type, category: asset_type, is_public, updated_at,
     file_name: file?.filename ?? null, file_size_bytes: file?.size_bytes ?? null,
-    mime_type: file?.mime_type ?? null, format: file?.mime_type.split('/')[1].toUpperCase() ?? null,
+    mime_type: file?.mime_type ?? null,
+    format: file?.mime_type && file.mime_type.includes('/') ? file.mime_type.split('/')[1].toUpperCase() : (file?.mime_type ? file.mime_type.toUpperCase() : null),
   };
   return admin
     ? { ...data, allowed_roles: row.allowed_roles, is_published: row.is_published }

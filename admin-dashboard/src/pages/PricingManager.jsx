@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import PriceSheetsTable from '../components/PriceSheetsTable';
 
 export default function PricingManager() {
   const { role } = useAuth();
@@ -172,6 +173,14 @@ export default function PricingManager() {
           </tbody>
         </table>
       </div>
+
+      <PriceSheetsTable
+        sheets={sheets}
+        canEdit={canEdit}
+        onChanged={loadData}
+        onError={setError}
+        onNotice={setNotice}
+      />
     </div>
   );
 }

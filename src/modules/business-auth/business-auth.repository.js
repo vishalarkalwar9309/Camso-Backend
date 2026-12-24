@@ -120,19 +120,24 @@ async function findBusinessRefreshTokenByHash(token_hash) {
 }
 
 async function rotateBusinessRefreshToken({ oldTokenId, newTokenData }) {
-  return prisma.$transaction([
-    prisma.businessRefreshToken.update({
-      where: { id: oldTokenId },
+  return prisma.$transaction(async (tx) => {
+    const revoked = await tx.businessRefreshToken.updateMany({
+      where: { id: oldTokenId, revoked_at: null },
       data: { revoked_at: new Date() },
-    }),
-    prisma.businessRefreshToken.create({
+    });
+    if (revoked.count !== 1) {
+      const ApiError = require('../../core/utils/ApiError');
+      throw ApiError.unauthorized('Invalid or expired business refresh token.');
+    }
+    const created = await tx.businessRefreshToken.create({
       data: {
         business_user_id: newTokenData.business_user_id,
         token_hash: newTokenData.token_hash,
         expires_at: newTokenData.expires_at,
       },
-    }),
-  ]);
+    });
+    return [revoked, created];
+  });
 }
 
 async function revokeBusinessRefreshToken(token_hash) {

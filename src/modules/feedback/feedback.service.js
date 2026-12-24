@@ -116,7 +116,11 @@ const feedbackService = {
 
     const escape = (val) => {
       if (val === null || val === undefined) return '';
-      const str = String(val);
+      let str = String(val);
+      // Neutralize spreadsheet formula injection characters (OWASP CSV Injection mitigation).
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
       if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
         return `"${str.replace(/"/g, '""')}"`;
       }

@@ -14,7 +14,7 @@ describe('Media Upload Utility (src/core/utils/mediaUpload.js)', () => {
     originalname: 'test_tyre.jpg',
     mimetype: 'image/jpeg',
     size: 1024,
-    buffer: Buffer.from('fake-image-bytes'),
+    buffer: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('fake-jpeg-bytes')]),
   };
 
   afterAll(() => {

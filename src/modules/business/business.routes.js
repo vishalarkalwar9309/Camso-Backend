@@ -45,7 +45,10 @@ router.use(businessGuard);
 router.get('/distributor/network', requireBusinessRole('DEALER', 'DISTRIBUTOR'), async (req, res, next) => {
   try {
     const dealersService = require('../dealers/dealers.service');
-    const distributors = await dealersService.getLocator({ type: 'DISTRIBUTOR', ...req.query }, req.principal);
+    const distributors = await dealersService.getLocator(
+      { ...req.query, type: 'DISTRIBUTOR' },
+      req.businessUser,
+    );
     sendSuccess(res, distributors, 200);
   } catch (err) {
     next(err);

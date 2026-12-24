@@ -158,12 +158,13 @@ const campaignsRepository = {
 
     // For user-scoped targeting, first resolve matching user IDs
     let userFilter = {};
-    if (targetType === 'BUSINESS_TYPE') {
-      userFilter = { business_type: targetValue };
-    } else if (targetType === 'LANGUAGE') {
+    if (targetType === 'LANGUAGE') {
       userFilter = { preferred_language: targetValue };
-    } else if (targetType === 'COUNTRY') {
-      userFilter = { country_code: targetValue };
+    } else if (targetType === 'BUSINESS_TYPE' || targetType === 'COUNTRY') {
+      const ApiError = require('../../core/utils/ApiError');
+      throw ApiError.badRequest(
+        `Campaign target_type "${targetType}" is not supported by the current User schema (use ALL_USERS or LANGUAGE).`,
+      );
     }
 
     // Get matching user IDs
@@ -199,6 +200,14 @@ const campaignsRepository = {
    * @param {number[]} deviceIds — array of user_device PKs to deactivate
    * @returns {Promise<void>}
    */
+  async markCampaignSentAtomic(id) {
+    const result = await prisma.campaign.updateMany({
+      where: { id, status: 'DRAFT' },
+      data: { status: 'SENT' },
+    });
+    return result.count === 1;
+  },
+
   async deactivateDevices(deviceIds) {
     if (!deviceIds || deviceIds.length === 0) return;
     await prisma.userDevice.updateMany({

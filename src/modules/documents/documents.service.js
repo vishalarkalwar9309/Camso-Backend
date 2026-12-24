@@ -300,7 +300,7 @@ const documentsService = {
     return doc;
   },
 
-  async uploadDocumentFile(id, file, languageCode, adminUserId, reqAuditContext) {
+  async uploadDocumentFile(id, file, languageCode, adminUserId, reqAuditContext, isOfflineDownloadable = false) {
     const existing = await documentsRepository.findAdminDocumentById(id);
     if (!existing) throw ApiError.notFound('Document not found.');
 
@@ -323,10 +323,17 @@ const documentsService = {
       });
     } else {
       const { uploadToFirebase } = require('../../core/utils/mediaUpload');
-      mediaAsset = await uploadToFirebase(file, adminUserId, undefined, 'documents');
+      mediaAsset = await uploadToFirebase(file, adminUserId, undefined, 'documents', {
+        isPublic: existing.access_level === 'PUBLIC',
+      });
     }
 
-    const docFile = await documentsRepository.addDocumentFile(id, languageCode, mediaAsset.id);
+    const docFile = await documentsRepository.addDocumentFile(
+      id,
+      languageCode,
+      mediaAsset.id,
+      Boolean(isOfflineDownloadable),
+    );
 
     await require('../../core/services/auditService').record({
       ...reqAuditContext,
@@ -443,7 +450,12 @@ const documentsService = {
     const targetFile = files.find((f) => f.language_code === lang) || files[0];
     const media = targetFile?.media_asset;
     const privateFiles = require('../../core/repositories/mediaAsset.repository');
-    if (privateFiles.isLibraryUrl(media?.url) || privateFiles.isTrainingUrl(media?.url)) {
+    if (
+      privateFiles.isLibraryUrl(media?.url) ||
+      privateFiles.isTrainingUrl(media?.url) ||
+      privateFiles.isClaimUrl(media?.url) ||
+      privateFiles.isPricingSheetUrl(media?.url)
+    ) {
       throw ApiError.notFound('Document file unavailable.');
     }
     if (internal && !employee.privateMedia(media?.url)) {
@@ -457,8 +469,12 @@ const documentsService = {
     const fs = require('fs');
     const path = require('path');
     if (media.url.startsWith('/uploads/') || media.url.startsWith('uploads/')) {
+      const uploadsRoot = path.resolve(process.cwd(), 'uploads');
       const relativeUploadPath = media.url.replace(/^\//, '');
       const localFilePath = path.resolve(process.cwd(), relativeUploadPath);
+      if (!localFilePath.startsWith(uploadsRoot + path.sep)) {
+        throw ApiError.forbidden('Invalid local document path.');
+      }
       if (media.url.includes('missing-file') || (process.env.NODE_ENV !== 'test' && !fs.existsSync(localFilePath))) {
         throw ApiError.notFound('The physical document file could not be found on the storage server.');
       }

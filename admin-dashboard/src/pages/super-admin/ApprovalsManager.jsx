@@ -65,8 +65,8 @@ export default function ApprovalsManager() {
       const raw = res.data || res.items || res;
       const list = Array.isArray(raw) ? raw : (raw?.items || []);
       setOrganizations(list);
-      if (res.meta?.pagination || res.pagination) {
-        setPagination(res.meta?.pagination || res.pagination);
+      if (res.meta?.pagination || res.meta?.total !== undefined || res.pagination) {
+        setPagination(res.meta?.pagination || res.meta || res.pagination);
       }
     } catch (err) {
       setError(err.message || 'Failed to load organization approvals.');
@@ -201,12 +201,12 @@ export default function ApprovalsManager() {
 
                       <td className="px-4 py-3">
                         <span className="inline-block px-2.5 py-0.5 text-xs font-bold font-mono rounded bg-blue-50 text-[#0055b8] border border-blue-200">
-                          {org.business_type || 'DEALER'}
+                          {org.type || org.business_type || 'DEALER'}
                         </span>
                       </td>
 
                       <td className="px-4 py-3 text-xs">
-                        <div className="text-slate-800 font-medium">{org.contact_email || 'No email'}</div>
+                        <div className="text-slate-800 font-medium">{org.email || org.contact_email || 'No email'}</div>
                         <div className="text-slate-400">{org.phone || 'No phone'}</div>
                       </td>
 

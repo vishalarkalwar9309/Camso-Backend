@@ -82,7 +82,7 @@ function generateAccessToken({ sub, is_guest, role }) {
  * @throws {jwt.JsonWebTokenError} if token is invalid
  */
 function verifyAccessToken(token) {
-  if (typeof token === 'string' && token.startsWith('demo_mode_') && process.env.NODE_ENV !== 'production') {
+  if (typeof token === 'string' && token.startsWith('demo_mode_') && ['development', 'test'].includes(process.env.NODE_ENV)) {
     const rawRole = token.replace(/^demo_mode_/, '').replace(/_token$/, '');
     const normalizedRole = rawRole.toLowerCase();
 

@@ -404,6 +404,7 @@ async function createProduct(adminId, payload) {
     applications:         payload.applications || [],
     compatible_equipment: payload.compatible_equipment || [],
     data_provenance:      payload.data_provenance || 'PROVISIONAL',
+    ...(payload.launch_date !== undefined ? { launch_date: payload.launch_date ? new Date(payload.launch_date) : null } : {}),
   };
 
   const specifications = Array.isArray(payload.specifications) ? payload.specifications : [];

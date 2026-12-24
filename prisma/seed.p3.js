@@ -59,7 +59,7 @@ async function seedP3() {
       address: '2633 Rue MacPherson',
       city: 'Magog',
       state: 'Quebec',
-      country: 'US',
+      country: 'CA',
       geo_lat: 45.266700,
       geo_lng: -72.150000,
       phone: '+1-800-555-0199',

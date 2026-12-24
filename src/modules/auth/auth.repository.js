@@ -170,20 +170,25 @@ async function createRefreshToken({ user_id, token_hash, expires_at, device_id }
  *   [revokedToken, createdToken]
  */
 async function rotateRefreshToken({ oldTokenId, newTokenData }) {
-  return prisma.$transaction([
-    prisma.refreshToken.update({
-      where: { id: oldTokenId },
+  return prisma.$transaction(async (tx) => {
+    const revoked = await tx.refreshToken.updateMany({
+      where: { id: oldTokenId, revoked_at: null },
       data: { revoked_at: new Date() },
-    }),
-    prisma.refreshToken.create({
+    });
+    if (revoked.count !== 1) {
+      const ApiError = require('../../core/utils/ApiError');
+      throw ApiError.unauthorized('Invalid or expired refresh token.');
+    }
+    const created = await tx.refreshToken.create({
       data: {
         user_id:    newTokenData.user_id,
         token_hash: newTokenData.token_hash,
         expires_at: newTokenData.expires_at,
         device_id:  newTokenData.device_id ?? null,
       },
-    }),
-  ]);
+    });
+    return [revoked, created];
+  });
 }
 
 async function revokeRefreshToken(tokenHash) {

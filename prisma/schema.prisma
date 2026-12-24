@@ -712,6 +712,7 @@ enum StoryType {
   OPERATING_COST
   WORN_PRODUCT_REPLACEMENT
   REPEAT_PURCHASE
+  TUTORIAL
 }
 
 model Testimonial {

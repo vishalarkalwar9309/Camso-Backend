@@ -150,7 +150,7 @@ async function refresh({ refresh_token: rawToken }) {
   if (stored.expires_at < new Date()) throw ApiError.unauthorized(INVALID_MSG);
 
   const user = await repo.findBusinessUserById(stored.business_user_id);
-  if (!user || user.status !== 'ACTIVE' || !user.organization || user.organization.approval_status !== 'APPROVED') {
+  if (!user || user.status !== 'ACTIVE' || !user.organization || user.organization.approval_status !== 'APPROVED' || user.organization.is_active === false) {
     throw ApiError.unauthorized(INVALID_MSG);
   }
 

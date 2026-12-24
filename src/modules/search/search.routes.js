@@ -22,7 +22,8 @@ const {
 } = require('./search.validation');
 
 const router = Router();
-router.post('/image', require('./image.routes'));
+const imageSearchRateLimiter = require('../../core/middleware/imageSearchRateLimiter');
+router.post('/image', imageSearchRateLimiter, require('./image.routes'));
 
 /**
  * Optional authentication middleware for public search.

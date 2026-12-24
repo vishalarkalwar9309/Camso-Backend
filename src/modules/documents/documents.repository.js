@@ -60,6 +60,25 @@ const documentsRepository = {
     if (filters.category_id) where.category_id = filters.category_id;
     if (filters.document_type) where.document_type = filters.document_type;
     if (filters.access_level) where.AND = { access_level: filters.access_level };
+    if (filters.q) {
+      const escaped = String(filters.q).replace(/[\\%_]/g, '\\$&');
+      const matchedTranslations = await prismaClient.translation.findMany({
+        where: {
+          entity_type: 'DOCUMENT',
+          field: 'title',
+          value: { contains: escaped, mode: 'insensitive' },
+        },
+        select: { entity_id: true },
+      });
+      const matchedIds = matchedTranslations.map((t) => t.entity_id);
+      const qOr = [{ id: { in: matchedIds.length > 0 ? matchedIds : ['__no_match__'] } }];
+      const upperType = String(filters.q).trim().toUpperCase();
+      if (['CATALOGUE', 'BROCHURE', 'MANUAL', 'TECHNICAL_GUIDE', 'BULLETIN', 'WARRANTY', 'VIDEO'].includes(upperType)) {
+        qOr.push({ document_type: upperType });
+      }
+      const existingAnd = Array.isArray(where.AND) ? where.AND : (where.AND ? [where.AND] : []);
+      where.AND = [...existingAnd, { OR: qOr }];
+    }
 
     const { orderBy } = parseSort(pagination.sort, ALLOWED_SORT_FIELDS, 'created_at', 'desc');
 

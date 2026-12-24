@@ -24,6 +24,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { getAuthToken, setAuthToken, getStoredUser, setStoredUser, api } from '../api/client';
+import { setRefreshToken, verifyCurrentSession, revokeCurrentSession } from '../api/sessionGuard';
 
 const AuthContext = createContext(null);
 
@@ -66,11 +67,25 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const handleUnauthorized = () => {
       setAuthToken(null);
+      setRefreshToken(null);
       setStoredUser(null);
       setTokenState('');
       setUserState(null);
     };
     window.addEventListener('camso:unauthorized', handleUnauthorized);
+    // Re-verify persisted admin role/status against live /admin-auth/me on mount.
+    if (getAuthToken()) {
+      verifyCurrentSession()
+        .then((liveUser) => {
+          if (liveUser && liveUser.role) {
+            setStoredUser(liveUser);
+            setUserState(liveUser);
+          }
+        })
+        .catch(() => {
+          // 401 handler already clears invalid sessions via camso:unauthorized.
+        });
+    }
     return () => window.removeEventListener('camso:unauthorized', handleUnauthorized);
   }, []);
 
@@ -96,7 +111,14 @@ export function AuthProvider({ children }) {
         throw new Error('Authentication succeeded but no access token was returned by the server.');
       }
 
+      const receivedRefresh =
+        res.data?.refreshToken ||
+        res.data?.refresh_token ||
+        res.data?.tokens?.refreshToken ||
+        res.data?.tokens?.refresh_token;
+
       setAuthToken(receivedToken);
+      if (receivedRefresh) setRefreshToken(receivedRefresh);
       setStoredUser(receivedUser);
       setTokenState(receivedToken);
       setUserState(receivedUser);
@@ -107,6 +129,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    revokeCurrentSession();
     setAuthToken(null);
     setStoredUser(null);
     setTokenState('');
@@ -118,6 +141,7 @@ export function AuthProvider({ children }) {
   const isAdminRole = RECOGNIZED_ADMIN_ROLES.includes(currentRole);
   const isAuthorizedRole = isSuperAdmin || isAdminRole;
   const canWrite = isSuperAdmin || currentRole === 'CONTENT_ADMIN';
+  const canWriteCampaigns = isSuperAdmin || currentRole === 'MARKETING';
 
   return (
     <AuthContext.Provider
@@ -130,6 +154,7 @@ export function AuthProvider({ children }) {
         isAdminRole,
         isAuthorizedRole,
         canWrite,
+        canWriteCampaigns,
         loading,
         login,
         logout,

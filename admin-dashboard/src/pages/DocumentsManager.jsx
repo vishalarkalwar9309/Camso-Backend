@@ -122,8 +122,8 @@ export default function DocumentsManager() {
       const raw = res.data || res.items || res;
       const list = Array.isArray(raw) ? raw : (raw?.items || raw?.documents || []);
       setDocuments(list);
-      if (res.meta?.pagination || res.pagination) {
-        setPagination(res.meta?.pagination || res.pagination);
+      if (res.meta?.pagination || res.meta?.total !== undefined || res.pagination) {
+        setPagination(res.meta?.pagination || res.meta || res.pagination);
       }
     } catch (err) {
       setError(err.message || 'Failed to load documents.');
@@ -489,8 +489,9 @@ export default function DocumentsManager() {
                 >
                   <option value="en">English (en)</option>
                   <option value="fr">French (fr)</option>
-                  <option value="es">Spanish (es)</option>
                   <option value="de">German (de)</option>
+                  <option value="it">Italian (it)</option>
+                  <option value="es">Spanish (es)</option>
                 </select>
               </div>
 
@@ -499,7 +500,7 @@ export default function DocumentsManager() {
                 <input
                   type="file"
                   required
-                  accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                  accept=".pdf,.png,.jpg,.jpeg"
                   onChange={(e) => setUploadFile(e.target.files[0] || null)}
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0055b8] hover:file:bg-blue-100"
                 />
@@ -556,7 +557,7 @@ export default function DocumentsManager() {
                 <input
                   type="file"
                   required
-                  accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                  accept=".pdf,.png,.jpg,.jpeg"
                   onChange={(e) => setReplacementFile(e.target.files[0] || null)}
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0055b8] hover:file:bg-blue-100"
                 />

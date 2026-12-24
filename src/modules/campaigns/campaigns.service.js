@@ -258,7 +258,17 @@ const campaignsService = {
 
     if (targetCount > 0) {
       if (!isFirebaseReady) {
-        logger.warn('[CampaignsService] Firebase not configured. FCM send skipped. Campaign will be marked SENT.');
+        if (process.env.NODE_ENV === 'production') {
+          throw ApiError.internal('Firebase Cloud Messaging is not configured in production.');
+        }
+        logger.warn('[CampaignsService] Firebase not configured. FCM send skipped; campaign remains DRAFT.');
+        return {
+          targetCount,
+          successCount: 0,
+          failureCount: 0,
+          mode: 'SKIPPED_UNCONFIGURED',
+          skipped: true,
+        };
       } else {
         // 4. Batch into groups of FCM_BATCH_SIZE
         const batches = [];
@@ -273,7 +283,7 @@ const campaignsService = {
               tokens: batchTokens,
               notification: {
                 title: campaign.name,
-                // Body would be populated from notification translations in a full implementation
+                body: campaign.body || campaign.description || campaign.name,
               },
               data: {
                 campaign_id: String(id),
@@ -319,10 +329,17 @@ const campaignsService = {
       }
     }
 
-    // 8. Transition campaign to SENT
-    await campaignsRepository.updateCampaign(id, {
-      status: 'SENT',
-    });
+    // 8. Transition campaign to SENT (atomic DRAFT check prevents concurrent double-send)
+    if (typeof campaignsRepository.markCampaignSentAtomic === 'function') {
+      const transitioned = await campaignsRepository.markCampaignSentAtomic(id);
+      if (!transitioned) {
+        throw ApiError.conflict('Campaign was already sent by another request.');
+      }
+    } else {
+      await campaignsRepository.updateCampaign(id, {
+        status: 'SENT',
+      });
+    }
 
     // 9. Audit
     await auditService.record({

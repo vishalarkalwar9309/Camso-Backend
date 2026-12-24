@@ -20,6 +20,7 @@ selectorsRouter.get('/rubber-pads', validate(selectorQuerySchema, 'query'), asyn
 const calculatorsRouter = Router();
 calculatorsRouter.get('/history', authGuard, asyncHandler(controller.listHistory));
 calculatorsRouter.post('/history', authGuard, validate(saveHistorySchema, 'body'), asyncHandler(controller.saveHistory));
+calculatorsRouter.delete('/history/:id', authGuard, asyncHandler(controller.deleteHistory));
 calculatorsRouter.get('/:toolCode/config', asyncHandler(controller.getCalculatorConfig));
 calculatorsRouter.post('/:toolCode/calculate', asyncHandler(controller.calculate));
 

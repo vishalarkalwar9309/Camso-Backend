@@ -375,20 +375,22 @@ async function syncGuestBookmarks({ userId, deviceId, sourceGuestId }) {
       return { syncedCount: 0, removedDuplicates: 0 };
     }
 
-    // 2. Fetch existing user bookmarks
+    // 2. Fetch existing user bookmarks (key by composite target so null product_id does not collide)
+    const bookmarkKey = (b) => `${b.target_type || 'PRODUCT'}:${b.product_id || ''}:${b.document_id || ''}:${b.testimonial_id || ''}`;
     const userBookmarks = await tx.bookmark.findMany({
       where: { user_id: userId },
-      select: { product_id: true },
+      select: { target_type: true, product_id: true, document_id: true, testimonial_id: true },
     });
 
-    const userProductIds = new Set(userBookmarks.map((b) => b.product_id));
+    const userBookmarkKeys = new Set(userBookmarks.map(bookmarkKey));
 
     let syncedCount = 0;
     let removedDuplicates = 0;
 
     for (const gb of guestBookmarks) {
-      if (userProductIds.has(gb.product_id)) {
-        // User already has this product bookmarked — delete duplicate guest bookmark
+      const key = bookmarkKey(gb);
+      if (userBookmarkKeys.has(key)) {
+        // User already has this target bookmarked — delete duplicate guest bookmark
         await tx.bookmark.delete({ where: { id: gb.id } });
         removedDuplicates++;
       } else {
@@ -400,7 +402,7 @@ async function syncGuestBookmarks({ userId, deviceId, sourceGuestId }) {
             device_id: null,
           },
         });
-        userProductIds.add(gb.product_id);
+        userBookmarkKeys.add(key);
         syncedCount++;
       }
     }

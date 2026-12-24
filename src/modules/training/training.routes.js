@@ -37,6 +37,13 @@ for (const action of ['complete', 'progress']) {
 learner.post(['/modules/:id/assess', '/quizzes/:id/submit', '/assessments/:id/submit'], respond(req =>
   service.assess(req.params.id, req.learner, v.check(v.submission, req.body), req.get('Idempotency-Key'))));
 learner.get(['/certifications', '/certificates'], respond(req => service.certificates(req.learner)));
+learner.get('/certificates/:id/download', async (req, res) => {
+  const label = req.user.email || req.user.display_name || req.user.id;
+  const { filename, buffer } = await service.certificatePdf(req.params.id, req.learner, label);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  return res.status(200).send(buffer);
+});
 
 admin.use(trustedAdmin('SUPER_ADMIN', 'CONTENT_ADMIN'));
 admin.get('/modules', respond(() => cms.list()));

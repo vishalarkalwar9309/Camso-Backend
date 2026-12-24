@@ -70,8 +70,8 @@ export default function AdminAccountsManager() {
       const raw = res.data || res.items || res;
       const list = Array.isArray(raw) ? raw : (raw?.items || []);
       setAdmins(list);
-      if (res.meta?.pagination || res.pagination) {
-        setPagination(res.meta?.pagination || res.pagination);
+      if (res.meta?.pagination || res.meta?.total !== undefined || res.pagination) {
+        setPagination(res.meta?.pagination || res.meta || res.pagination);
       }
     } catch (err) {
       setError(err.message || 'Failed to load administrator accounts.');

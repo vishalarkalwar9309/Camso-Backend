@@ -205,7 +205,7 @@ async function refresh({ refresh_token: rawToken }) {
 
   // 2. Fetch the user for the is_guest claim in the new access token
   const user = await repo.findUserById(stored.user_id);
-  if (!user) throw ApiError.unauthorized(INVALID_MSG);
+  if (!user || user.is_active === false) throw ApiError.unauthorized(INVALID_MSG);
 
   // 3. Generate new raw refresh token
   const newRaw    = generateRawRefreshToken();

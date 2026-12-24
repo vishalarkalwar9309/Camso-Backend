@@ -42,6 +42,12 @@ jest.mock('../../src/modules/documents/documents.repository');
 jest.mock('../../src/core/services/auditService', () => ({
   record: jest.fn().mockResolvedValue({}),
 }));
+jest.mock('../../src/core/repositories/translation.repository', () => ({
+  findByEntity: jest.fn().mockResolvedValue([]),
+  findManyByEntities: jest.fn().mockResolvedValue([]),
+  upsertFieldTranslations: jest.fn().mockResolvedValue([]),
+  deleteByEntity: jest.fn().mockResolvedValue({}),
+}));
 
 describe('CAMSO Backend — Round 2 Tester Fixes (round2_changes.md)', () => {
   afterEach(() => {

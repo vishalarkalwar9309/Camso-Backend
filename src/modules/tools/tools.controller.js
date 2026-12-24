@@ -43,6 +43,12 @@ const toolsController = {
     return sendSuccess(res, entry, 201);
   },
 
+  async deleteHistory(req, res) {
+    const calculationsService = require('../calculations/calculations.service');
+    const result = await calculationsService.deleteCalculation(req.principal, req.params.id, req.query);
+    return sendSuccess(res, result, 200);
+  },
+
   async adminListFitmentRules(req, res) {
     const rules = await toolsService.adminListFitmentRules(req.query);
     return sendSuccess(res, rules, 200);

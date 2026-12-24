@@ -52,6 +52,10 @@ import ClaimsManager from './pages/ClaimsManager';
 import AvailabilityManager from './pages/AvailabilityManager';
 import PricingManager from './pages/PricingManager';
 import ToolsManager from './pages/ToolsManager';
+import CategoriesManager from './pages/CategoriesManager';
+import LanguagesManager from './pages/LanguagesManager';
+import AppContentManager from './pages/AppContentManager';
+import NotificationsManager from './pages/NotificationsManager';
 
 // Super Admin Governance Pages
 import SuperAdminOverview from './pages/super-admin/SuperAdminOverview';
@@ -59,11 +63,13 @@ import AdminAccountsManager from './pages/super-admin/AdminAccountsManager';
 import ApprovalsManager from './pages/super-admin/ApprovalsManager';
 import AuditLogsViewer from './pages/super-admin/AuditLogsViewer';
 import SystemHealthViewer from './pages/super-admin/SystemHealthViewer';
+import EmployeeEntitlementsManager from './pages/super-admin/EmployeeEntitlementsManager';
 
 const TAB_TO_PATH = {
   // Super Admin Governance Views
   'super-overview': '/super-admin/overview',
   'super-admins': '/super-admin/admins',
+  'super-employees': '/super-admin/employees',
   'super-approvals': '/super-admin/approvals',
   'super-audit-logs': '/super-admin/audit-logs',
   'super-system-health': '/super-admin/system-health',
@@ -71,14 +77,18 @@ const TAB_TO_PATH = {
   // Day-to-Day Operational Views
   'overview': '/admin/overview',
   'catalogue': '/admin/catalogue',
+  'categories': '/admin/categories',
   'documents': '/admin/documents',
   'training': '/admin/training',
   'assets': '/admin/assets',
+  'languages': '/admin/languages',
   'translations': '/admin/translations',
+  'content': '/admin/content',
   'faqs': '/admin/faqs',
   'testimonials': '/admin/testimonials',
   'dealers': '/admin/dealers',
   'feedback': '/admin/feedback',
+  'notifications': '/admin/notifications',
   'campaigns': '/admin/campaigns',
   'claims': '/admin/claims',
   'availability': '/admin/availability',
@@ -91,6 +101,7 @@ const PATH_TO_TAB = {
   '/super-admin/': 'super-overview',
   '/super-admin/overview': 'super-overview',
   '/super-admin/admins': 'super-admins',
+  '/super-admin/employees': 'super-employees',
   '/super-admin/approvals': 'super-approvals',
   '/super-admin/audit-logs': 'super-audit-logs',
   '/super-admin/system-health': 'super-system-health',
@@ -99,14 +110,18 @@ const PATH_TO_TAB = {
   '/admin/': 'overview',
   '/admin/overview': 'overview',
   '/admin/catalogue': 'catalogue',
+  '/admin/categories': 'categories',
   '/admin/documents': 'documents',
   '/admin/training': 'training',
   '/admin/assets': 'assets',
+  '/admin/languages': 'languages',
   '/admin/translations': 'translations',
+  '/admin/content': 'content',
   '/admin/faqs': 'faqs',
   '/admin/testimonials': 'testimonials',
   '/admin/dealers': 'dealers',
   '/admin/feedback': 'feedback',
+  '/admin/notifications': 'notifications',
   '/admin/campaigns': 'campaigns',
   '/admin/claims': 'claims',
   '/admin/availability': 'availability',
@@ -265,6 +280,8 @@ function MainAppContent() {
         return { title: 'Global Platform Overview', subtitle: 'Platform KPIs, governance metrics, and system diagnostics' };
       case 'super-admins':
         return { title: 'Administrator Accounts & Access', subtitle: 'Staff credentials, role assignment, and token revocation' };
+      case 'super-employees':
+        return { title: 'Internal Employee Entitlements', subtitle: 'Grant or revoke verified CEAT employee portal access' };
       case 'super-approvals':
         return { title: 'Partner Organization Approvals', subtitle: 'Compliance review for dealers, distributors, and OEM registrations' };
       case 'super-audit-logs':
@@ -277,14 +294,20 @@ function MainAppContent() {
         return { title: 'Dashboard & Analytics Overview', subtitle: 'Content metrics, downloads, and customer VOC breakdown' };
       case 'catalogue':
         return { title: 'Catalogue & Products Management', subtitle: 'Heavy equipment tires, rubber tracks, dimensions, and specifications' };
+      case 'categories':
+        return { title: 'Product Categories CMS', subtitle: 'Create, order, and toggle product catalogue categories' };
       case 'documents':
         return { title: 'Support Documents CMS', subtitle: 'Catalogues, service manuals, warranties, and file version replacements' };
       case 'training':
         return { title: 'Training Centre', subtitle: 'Lessons, assessments and certificates' };
       case 'assets':
         return { title: 'Asset Library', subtitle: 'Manage private brand files and public logos' };
+      case 'languages':
+        return { title: 'Languages Registry', subtitle: 'Enable or register supported EU and global languages' };
       case 'translations':
         return { title: 'Translations', subtitle: 'Manage app strings and localized content' };
+      case 'content':
+        return { title: 'App Content & Legal Pages', subtitle: 'Edit About, Contact, Privacy, Terms, Warranty, and App Settings' };
       case 'faqs':
         return { title: 'Frequently Asked Questions CMS', subtitle: 'Customer support knowledge base, categories, and answers' };
       case 'testimonials':
@@ -293,6 +316,8 @@ function MainAppContent() {
         return { title: 'Dealers & Distributors Directory', subtitle: 'Global dealer network, CSR contact points, and GPS coordinates' };
       case 'feedback':
         return { title: 'Customer VOC & Feedback', subtitle: 'Voice of Customer review portal and RFC 4180 CSV export' };
+      case 'notifications':
+        return { title: 'Product Updates & Notifications Feed', subtitle: 'Create, publish, and dispatch product update alerts' };
       case 'campaigns':
         return { title: 'Push Notification Campaigns', subtitle: 'FCM push broadcasts, audience targeting, and dispatch telemetry' };
       case 'claims':
@@ -315,6 +340,8 @@ function MainAppContent() {
         return <SuperAdminOverview onNavigate={handleTabChange} />;
       case 'super-admins':
         return <AdminAccountsManager />;
+      case 'super-employees':
+        return <EmployeeEntitlementsManager />;
       case 'super-approvals':
         return <ApprovalsManager />;
       case 'super-audit-logs':
@@ -327,12 +354,18 @@ function MainAppContent() {
         return <DashboardOverview />;
       case 'catalogue':
         return <CatalogueManager />;
+      case 'categories':
+        return role === 'MARKETING' ? <AccessDenied /> : <CategoriesManager />;
       case 'documents':
         return <DocumentsManager />;
       case 'faqs':
         return <FaqManager />;
+      case 'languages':
+        return role === 'MARKETING' ? <AccessDenied /> : <LanguagesManager />;
       case 'translations':
         return role === 'MARKETING' ? <AccessDenied /> : <TranslationsManager />;
+      case 'content':
+        return role === 'MARKETING' ? <AccessDenied /> : <AppContentManager />;
       case 'assets':
         return role === 'VIEWER' ? <AccessDenied /> : <AssetsManager />;
       case 'training':
@@ -343,6 +376,8 @@ function MainAppContent() {
         return <DealersManager />;
       case 'feedback':
         return <FeedbackManager />;
+      case 'notifications':
+        return ['SUPER_ADMIN', 'MARKETING', 'VIEWER'].includes(role) ? <NotificationsManager /> : <AccessDenied />;
       case 'campaigns':
         return <CampaignsManager />;
       case 'claims':

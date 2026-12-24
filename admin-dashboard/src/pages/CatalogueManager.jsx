@@ -158,8 +158,8 @@ export default function CatalogueManager() {
       const raw = res.data || res.items || res;
       const list = Array.isArray(raw) ? raw : (raw?.items || raw?.products || []);
       setProducts(list);
-      if (res.meta?.pagination || res.pagination) {
-        setPagination(res.meta?.pagination || res.pagination);
+      if (res.meta?.pagination || res.meta?.total !== undefined || res.pagination) {
+        setPagination(res.meta?.pagination || res.meta || res.pagination);
       }
     } catch (err) {
       setError(err.message || 'Failed to query product catalogue.');
@@ -193,14 +193,20 @@ export default function CatalogueManager() {
 
   const handleOpenEdit = (p) => {
     setEditingProduct(p);
-    const specsMap = getProductSpecsMap(p);
     const existingSpecs = Array.isArray(p.specifications) ? p.specifications : [];
+    const findSpec = (...keys) => existingSpecs.find((s) => keys.includes(s.spec_key));
 
-    // Find known dimension keys
-    const tireSize = specsMap['Tire Size'] || specsMap['Size'] || '';
-    const plyRating = specsMap['Ply Rating'] || '';
-    const diameter = specsMap['Overall Diameter'] || specsMap['Diameter'] || '';
-    const width = specsMap['Section Width'] || specsMap['Width'] || '';
+    // Read raw spec_value without appending unit so re-saving does not duplicate units.
+    const tireSizeSpec = findSpec('Tire Size', 'Size');
+    const plySpec = findSpec('Ply Rating');
+    const diameterSpec = findSpec('Overall Diameter', 'Diameter');
+    const widthSpec = findSpec('Section Width', 'Width');
+
+    const tireSize = tireSizeSpec?.spec_value || '';
+    const plyRating = plySpec?.spec_value || '';
+    const diameter = diameterSpec?.spec_value || '';
+    const width = widthSpec?.spec_value || '';
+    const dimUnit = diameterSpec?.unit || widthSpec?.unit || 'INCH';
 
     // Filter custom specs not in standard dimension slots
     const standardKeys = ['Tire Size', 'Size', 'Ply Rating', 'Overall Diameter', 'Diameter', 'Section Width', 'Width'];
@@ -211,6 +217,7 @@ export default function CatalogueManager() {
         value: s.spec_value,
         unit: s.unit || '',
         type: s.spec_type || 'SPECIFICATION',
+        is_filterable: Boolean(s.is_filterable),
       }));
 
     setFormData({
@@ -222,7 +229,7 @@ export default function CatalogueManager() {
       ply_rating: plyRating,
       overall_diameter: diameter,
       section_width: width,
-      unit: 'INCH',
+      unit: dimUnit,
       is_active: p.is_active !== undefined ? p.is_active : true,
     });
     setCustomSpecs(otherSpecs);
@@ -300,6 +307,7 @@ export default function CatalogueManager() {
           spec_key: s.key.trim(),
           spec_value: s.value.trim(),
           unit: s.unit.trim() || null,
+          is_filterable: Boolean(s.is_filterable),
           sort_order: 10 + idx,
         });
       }
@@ -392,7 +400,7 @@ export default function CatalogueManager() {
             return (
               <button
                 key={catId}
-                onClick={() => setActiveCategory(catLabel)}
+                onClick={() => setActiveCategory(catId)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                   isSelected
                     ? 'bg-[#0055b8] text-white shadow-sm'

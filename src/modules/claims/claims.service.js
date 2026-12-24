@@ -186,8 +186,12 @@ const claimsService = {
     }
 
     const existingPhotos = (claim.attachments || []).filter((a) => a.kind === 'PHOTO').length;
+    const existingInvoices = (claim.attachments || []).filter((a) => a.kind === 'INVOICE').length;
     if (kind === 'PHOTO' && existingPhotos >= CLAIM_PORTAL_CONFIG.max_photos) {
       throw ApiError.badRequest(`Maximum of ${CLAIM_PORTAL_CONFIG.max_photos} photos per claim reached.`);
+    }
+    if (kind === 'INVOICE' && existingInvoices >= (CLAIM_PORTAL_CONFIG.max_invoices || 6)) {
+      throw ApiError.badRequest(`Maximum of ${CLAIM_PORTAL_CONFIG.max_invoices || 6} invoices per claim reached.`);
     }
 
     const uploadResult = await storage.uploadFileToSupabase({
@@ -248,6 +252,9 @@ const claimsService = {
     if (claim.organization_id !== partner.organization_id) {
       throw ApiError.forbidden('You do not have access to message on this claim.');
     }
+    if (['RESOLVED', 'REJECTED'].includes(claim.status)) {
+      throw ApiError.conflict(`Cannot post replies on a ${claim.status.toLowerCase()} claim.`);
+    }
 
     const text = (payload.body || payload.message || '').trim();
     const created = await claimsRepository.addMessage({
@@ -289,6 +296,9 @@ const claimsService = {
   async adminUpdateClaimStatus(claimId, payload, admin, auditContext = {}) {
     const existing = await claimsRepository.findById(claimId);
     if (!existing) throw ApiError.notFound('Claim not found.');
+    if (['RESOLVED', 'REJECTED'].includes(existing.status)) {
+      throw ApiError.conflict(`Cannot post replies on a ${existing.status.toLowerCase()} claim.`);
+    }
 
     const updated = await claimsRepository.updateStatus(claimId, {
       status: payload.status,
@@ -327,6 +337,9 @@ const claimsService = {
   async adminAddMessage(claimId, payload, admin, auditContext = {}) {
     const existing = await claimsRepository.findById(claimId);
     if (!existing) throw ApiError.notFound('Claim not found.');
+    if (['RESOLVED', 'REJECTED'].includes(existing.status)) {
+      throw ApiError.conflict(`Cannot post replies on a ${existing.status.toLowerCase()} claim.`);
+    }
 
     const text = (payload.body || payload.message || '').trim();
     const created = await claimsRepository.addMessage({

@@ -69,7 +69,8 @@ function adminGuard(req, res, next) {
       req.user = {
         id: admin ? admin.id : adminId,
         email: admin ? admin.email : (decoded.email || null),
-        role: decoded.role || (admin ? admin.role : role),
+        // Prefer live DB role over potentially stale JWT claim.
+        role: admin ? admin.role : role,
         is_admin: true,
       };
       req.admin = {
@@ -78,20 +79,23 @@ function adminGuard(req, res, next) {
       };
     };
 
-    // If running in an HTTP request lifecycle with originalUrl, perform DB check for deactivated account
+    // If running in an HTTP request lifecycle with originalUrl, verify live admin record in DB (fail closed).
     if (adminId && req.originalUrl && typeof adminUsersRepository.findAdminById === 'function') {
       return adminUsersRepository.findAdminById(adminId)
         .then((dbAdmin) => {
-          if (dbAdmin && dbAdmin.is_active === false) {
+          if (!dbAdmin) {
+            return next(ApiError.unauthorized('Admin account no longer exists.', 'UNAUTHORIZED'));
+          }
+          if (dbAdmin.is_active === false) {
             return next(ApiError.forbidden('Admin account is inactive.'));
+          }
+          if (!ADMIN_ROLES.includes(dbAdmin.role)) {
+            return next(ApiError.forbidden('Admin role required.'));
           }
           setUser(dbAdmin);
           return next();
         })
-        .catch(() => {
-          setUser(null);
-          return next();
-        });
+        .catch((err) => next(err));
     }
 
     // Fast synchronous path (e.g. unit tests calling middleware directly)

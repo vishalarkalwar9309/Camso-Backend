@@ -46,7 +46,7 @@ const TARGET_TYPES = ['ALL_USERS', 'BUSINESS_TYPE', 'LANGUAGE', 'COUNTRY'];
  * @returns {React.ReactElement}
  */
 export default function CampaignsManager() {
-  const { canWrite } = useAuth();
+  const { canWriteCampaigns: canWrite } = useAuth();
   const [campaigns, setCampaigns] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pageSize: 15, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
@@ -81,8 +81,8 @@ export default function CampaignsManager() {
       const raw = res.data || res.items || res;
       const list = Array.isArray(raw) ? raw : (raw?.items || raw?.campaigns || []);
       setCampaigns(list);
-      if (res.meta?.pagination || res.pagination) {
-        setPagination(res.meta?.pagination || res.pagination);
+      if (res.meta?.pagination || res.meta?.total !== undefined || res.pagination) {
+        setPagination(res.meta?.pagination || res.meta || res.pagination);
       }
     } catch (err) {
       setError(err.message || 'Failed to load campaigns.');
@@ -202,7 +202,7 @@ export default function CampaignsManager() {
 
       {/* Status Filter Tabs */}
       <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex items-center gap-2 overflow-x-auto">
-        {['', 'DRAFT', 'SCHEDULED', 'SENT', 'FAILED'].map((st) => (
+        {['', 'DRAFT', 'SENT'].map((st) => (
           <button
             key={st || 'ALL'}
             onClick={() => setStatusFilter(st)}

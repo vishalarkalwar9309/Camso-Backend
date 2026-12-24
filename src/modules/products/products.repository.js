@@ -52,32 +52,44 @@ async function findProducts({
     where.is_featured = Boolean(is_featured === true || is_featured === 'true');
   }
 
+  const andClauses = [];
+
   if (is_new !== undefined && (is_new === true || is_new === 'true')) {
     where.is_featured = false;
-    where.OR = [
-      { pid: 'CTL400-400X86X52' },
-      { launch_date: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
-    ];
+    andClauses.push({
+      OR: [
+        { pid: 'CTL400-400X86X52' },
+        { launch_date: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+      ],
+    });
   }
 
   if (q && q.trim()) {
     const query = q.trim();
-    where.OR = [
-      { pid: { contains: query, mode: 'insensitive' } },
-      { name: { contains: query, mode: 'insensitive' } },
-      { description: { contains: query, mode: 'insensitive' } },
-    ];
+    andClauses.push({
+      OR: [
+        { pid: { contains: query, mode: 'insensitive' } },
+        { name: { contains: query, mode: 'insensitive' } },
+        { description: { contains: query, mode: 'insensitive' } },
+      ],
+    });
   }
 
   if (specFilters.length > 0) {
-    where.AND = specFilters.map((f) => ({
-      specifications: {
-        some: {
-          spec_key: { equals: f.key, mode: 'insensitive' },
-          spec_value: { equals: f.value, mode: 'insensitive' },
+    for (const f of specFilters) {
+      andClauses.push({
+        specifications: {
+          some: {
+            spec_key: { equals: f.key, mode: 'insensitive' },
+            spec_value: { equals: f.value, mode: 'insensitive' },
+          },
         },
-      },
-    }));
+      });
+    }
+  }
+
+  if (andClauses.length > 0) {
+    where.AND = andClauses;
   }
 
   let orderBy = [{ created_at: 'desc' }];

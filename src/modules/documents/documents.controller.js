@@ -66,9 +66,9 @@ const documentsController = {
    */
   async list(req, res) {
     const validatedQuery = validateListQuery(req.query);
-    const { product_id, category_id, document_type, lang } = validatedQuery;
+    const { product_id, category_id, document_type, q, lang } = validatedQuery;
 
-    const filters = { product_id, category_id, document_type };
+    const filters = { product_id, category_id, document_type, ...(q ? { q } : {}) };
     const { documents, pagination } = await documentsService.listPublishedDocuments(filters, { ...req.query, lang });
 
     return ApiResponse.paginated(res, documents, pagination);
@@ -140,12 +140,12 @@ const documentsController = {
 
   async adminList(req, res) {
     const validatedQuery = require('./documents.validation').validateListQuery(req.query);
-    const { product_id, category_id, document_type, lang } = validatedQuery;
+    const { product_id, category_id, document_type, q, lang } = validatedQuery;
     let is_published = undefined;
     if (req.query.is_published === 'true') is_published = true;
     else if (req.query.is_published === 'false') is_published = false;
 
-    const filters = { product_id, category_id, document_type, is_published };
+    const filters = { product_id, category_id, document_type, is_published, ...(q ? { q } : {}) };
     const { documents, pagination } = await documentsService.listAdminDocuments(filters, { ...req.query, lang });
 
     return ApiResponse.paginated(res, documents, pagination);
@@ -178,7 +178,16 @@ const documentsController = {
     const languageCode = req.body.language_code || 'en';
     if (!req.file) throw require('../../core/utils/ApiError').validation('No file uploaded');
 
-    const docFile = await documentsService.uploadDocumentFile(id, req.file, languageCode, req.admin.id, req.auditContext);
+    const rawOffline = req.body.is_offline_downloadable;
+    const isOfflineDownloadable = rawOffline === true || rawOffline === 'true';
+    const docFile = await documentsService.uploadDocumentFile(
+      id,
+      req.file,
+      languageCode,
+      req.admin.id,
+      req.auditContext,
+      isOfflineDownloadable,
+    );
     return ApiResponse.success(res, docFile, 201);
   },
 };

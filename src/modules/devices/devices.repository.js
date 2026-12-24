@@ -49,6 +49,13 @@ async function upsertDevice({ device_id, user_id, platform, fcm_token, app_versi
     }
   }
 
+  const existingDevice = await prisma.userDevice.findUnique({
+    where: { device_id },
+    select: { user_id: true, is_active: true, user: { select: { is_guest: true } } },
+  });
+  const { assertDeviceClaimAllowed } = require('../../core/services/deviceOwnership');
+  assertDeviceClaimAllowed(existingDevice, validUserId);
+
   return prisma.userDevice.upsert({
     where: { device_id },
     update: {

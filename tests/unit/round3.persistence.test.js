@@ -34,6 +34,16 @@ const activityRepo = require('../../src/modules/activity/activity.repository');
 const calculationsService = require('../../src/modules/calculations/calculations.service');
 const prisma = require('../../src/config/database');
 const ApiError = require('../../src/core/utils/ApiError');
+const translationRepository = require('../../src/core/repositories/translation.repository');
+
+beforeEach(() => {
+  jest.spyOn(translationRepository, 'findByEntity').mockResolvedValue([]);
+  jest.spyOn(translationRepository, 'findManyByEntities').mockResolvedValue([]);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe('CAMSO Backend — Round 3 Backend Persistence, Documents & Data Readiness', () => {
 
@@ -359,7 +369,7 @@ describe('CAMSO Backend — Round 3 Backend Persistence, Documents & Data Readin
       const prodSpy = jest.spyOn(require('../../src/modules/bookmarks/bookmarks.repository'), 'findProductById')
         .mockImplementation((id) => Promise.resolve({ id: Number(id), is_active: true }));
       const docSpy = jest.spyOn(require('../../src/modules/bookmarks/bookmarks.repository'), 'findDocumentById')
-        .mockImplementation((id) => Promise.resolve({ id: Number(id), is_published: true }));
+        .mockImplementation((id) => Promise.resolve({ id: Number(id), is_published: true, access_level: 'DEALER' }));
 
       // Product 1 throws duplicate conflict (already bookmarked), Product 2 succeeds, Document 10 succeeds
       const createSpy = jest.spyOn(require('../../src/modules/bookmarks/bookmarks.repository'), 'createBookmark')

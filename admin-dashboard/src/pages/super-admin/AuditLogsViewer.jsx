@@ -21,8 +21,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../api/client';
 import Pagination from '../../components/Pagination';
 
-const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'STATUS_CHANGE', 'REVOKE_SESSIONS'];
-const ENTITY_TYPES = ['PRODUCT', 'DOCUMENT', 'CATEGORY', 'FAQ', 'TESTIMONIAL', 'DEALER', 'ADMIN_USER', 'ORGANIZATION', 'CAMPAIGN'];
+const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'STATUS_CHANGE', 'PUBLISH', 'UNPUBLISH'];
+const ENTITY_TYPES = ['PRODUCT', 'DOCUMENT', 'CATEGORY', 'FAQ', 'TESTIMONIAL', 'DEALER', 'ADMIN_USER', 'BUSINESS_ORGANIZATION', 'CAMPAIGN', 'MARKETING_ASSET', 'TRAINING_MODULE', 'CLAIM', 'TRANSLATION', 'EMPLOYEE_ENTITLEMENT'];
 
 /**
  * AuditLogsViewer
@@ -73,8 +73,8 @@ export default function AuditLogsViewer() {
       const raw = res.data || res.items || res;
       const list = Array.isArray(raw) ? raw : (raw?.items || []);
       setLogs(list);
-      if (res.meta?.pagination || res.pagination) {
-        setPagination(res.meta?.pagination || res.pagination);
+      if (res.meta?.pagination || res.meta?.total !== undefined || res.pagination) {
+        setPagination(res.meta?.pagination || res.meta || res.pagination);
       }
     } catch (err) {
       setError(err.message || 'Failed to query platform audit logs.');

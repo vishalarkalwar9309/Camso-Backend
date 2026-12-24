@@ -102,7 +102,13 @@ async function uploadFileToSupabase({ file, folder = 'documents' }) {
  */
 async function createSignedDownloadUrl(rawStoragePath, expiresInSeconds = 3600) {
   const cleanPath = normalizeStoragePath(rawStoragePath);
-  if (!cleanPath) {
+  if (
+    !cleanPath ||
+    cleanPath.startsWith('/') ||
+    cleanPath.includes('\\') ||
+    cleanPath.includes('\0') ||
+    cleanPath.split('/').some((seg) => !seg || seg === '.' || seg === '..')
+  ) {
     throw ApiError.badRequest('Invalid storage path for signed URL generation.');
   }
 
@@ -111,7 +117,8 @@ async function createSignedDownloadUrl(rawStoragePath, expiresInSeconds = 3600) 
     throw ApiError.internal('Supabase Storage is not configured or credentials are missing.');
   }
 
-  const signEndpoint = `${url}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${cleanPath}`;
+  const encodedPath = cleanPath.split('/').map(encodeURIComponent).join('/');
+  const signEndpoint = `${url}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${encodedPath}`;
 
   try {
     const response = await fetch(signEndpoint, {
